@@ -111,6 +111,21 @@ SOLANA_RPC_URL=http://127.0.0.1:18899 WAIT=1 pnpm exec tsx scripts/spike/resolve
 
 ## 5. Доказательства
 
+**Devnet (реальные подписи, 29.11.2026):**
+
+| Шаг | Подпись | Explorer |
+|---|---|---|
+| deploy | `3zVxTmQVG4C5XG9cFtWAngz4tWtm3ibNx6sEg75A79QNqFqHwdQ7aEU9NiGKxtEorfMmxGnKSsEyBCZpPjQQx2gg` | https://solscan.io/tx/3zVxTmQVG4C5XG9cFtWAngz4tWtm3ibNx6sEg75A79QNqFqHwdQ7aEU9NiGKxtEorfMmxGnKSsEyBCZpPjQQx2gg?cluster=devnet |
+| create | `2KyWrDH9FMtoaAsnAnebp5LJquPdczc9okz6U2R8jEdNAdBrfGfMsfqoiUR2Qx2X58Dujssk5hTfMYnAt1oXS8EP` | https://solscan.io/tx/2KyWrDH9FMtoaAsnAnebp5LJquPdczc9okz6U2R8jEdNAdBrfGfMsfqoiUR2Qx2X58Dujssk5hTfMYnAt1oXS8EP?cluster=devnet |
+| resolve | `Gyv8KWVqFvsZG8cPJKWemnNGGurXd9tVEPFnJSCzCoAYtVsw7dNW8u7JZ4rZfTFrVFwm7PHLmusTNU3nTFXzGe9` | https://solscan.io/tx/Gyv8KWVqFvsZG8cPJKWemnNGGurXd9tVEPFnJSCzCoAYtVsw7dNW8u7JZ4rZfTFrVFwm7PHLmusTNU3nTFXzGe9?cluster=devnet |
+
+Devnet-рынок: `3NMQWNerfVzb2BfJ7PoUmS1Eg1QuAyd7wQGsMbduFoan`
+(https://solscan.io/account/3NMQWNerfVzb2BfJ7PoUmS1Eg1QuAyd7wQGsMbduFoan?cluster=devnet),
+authority `AqXRgTbG18FvZ8M5hyKWQAFN9D5vkrBPYywxW9RW7nsN`, `resolved = true`,
+`winning_side = 1`.
+
+**Локальный прогон (для воспроизведения без devnet-деплоя):**
+
 | Шаг | Подпись (local validator) |
 |---|---|
 | create | `2hHzsRVZw76wUZ6LBEvttqbcwoM8QB7Qf1K3FMgaMuspoTJYzsXGbZBGoXfLgb4zmeLaNTdgr6wn5UHdKe1PAiPz` |
@@ -121,9 +136,9 @@ SOLANA_RPC_URL=http://127.0.0.1:18899 WAIT=1 pnpm exec tsx scripts/spike/resolve
 `resolved = true`, `winning_side = 1` (YES), `winning_side` в аккаунте хранится
 как `1 = Yes / 2 = No`.
 
-Это локальный валидатор (`http://127.0.0.1:18899`) с **клоном реального
-devnet-байткода** pm-AMM и Metaplex. Explorer-ссылки появятся после
-devnet-прогона: он требует SOL на деплой (публичные краны закрыты).
+Локальный прогон шёл на валидаторе (`http://127.0.0.1:18899`) с **клоном
+реального devnet-байткода** pm-AMM и Metaplex — поэтому он и предсказал
+devnet-результат. Devnet-подписи выше получены тем же `scripts/spike/devnet.sh`.
 
 Что именно доказывает прогон:
 

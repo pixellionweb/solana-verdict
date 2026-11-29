@@ -6,8 +6,7 @@
 
 ## ADR-001. Authority рынка = PDA программы Verdict
 
-**Статус:** подтверждено технически 29.11.2026 (локальный валидатор на клоне
-devnet-байткода pm-AMM). Devnet-прогон — после пополнения кошелька SOL.
+**Статус:** подтверждено на devnet 29.11.2026 (E0.4 и E0.5 закрыты).
 **Дата:** 29.11.2026
 
 **Контекст.** pm-AMM разрешает рынок ключом `market.authority`. Если это кошелёк — доверие к разрешению равно доверию к человеку.
@@ -35,9 +34,18 @@ CPI-цепочка в логах: `Verdict → pm-AMM InitializeMarket → Metap
 CreateMetadataAccountV3`. Проверка `market.authority == signer` выполняется
 самим pm-AMM, то есть обойти Verdict нельзя. Детали — `docs/cpi-accounts.md`.
 
-Осталось для полного DoD E0.4: тот же прогон на devnet (нужны ~2 SOL на деплой;
-публичные RPC-краны закрыты, официальный фаусет требует GitHub-логин, SOL-дрип
-фаусета pm-AMM выключен — `solSkipped: "reserve"`).
+**Devnet-прогон (29.11.2026, 14:27–14:33 UTC).** Тот же код задеплоен и прогнан
+на devnet с реальной программой pm-AMM:
+
+| Шаг | Подпись / адрес | Результат |
+|---|---|---|
+| Деплой `verdict` | `3zVxTmQVG4C5XG9cFtWAngz4tWtm3ibNx6sEg75A79QNqFqHwdQ7aEU9NiGKxtEorfMmxGnKSsEyBCZpPjQQx2gg` | программа `9c8wiNWDMW6QQeq5W2JBroWwy2TtpnVdCo8iJ8ZQzszJ`, 139 568 байт |
+| `spike_create` | [`2KyWrDH9FMtoaAsnAnebp5LJquPdczc9okz6U2R8jEdNAdBrfGfMsfqoiUR2Qx2X58Dujssk5hTfMYnAt1oXS8EP`](https://solscan.io/tx/2KyWrDH9FMtoaAsnAnebp5LJquPdczc9okz6U2R8jEdNAdBrfGfMsfqoiUR2Qx2X58Dujssk5hTfMYnAt1oXS8EP?cluster=devnet) | рынок `3NMQWNerfVzb2BfJ7PoUmS1Eg1QuAyd7wQGsMbduFoan`, `Market.authority = AqXRgTbG18FvZ8M5hyKWQAFN9D5vkrBPYywxW9RW7nsN` (PDA) |
+| `spike_resolve` | [`Gyv8KWVqFvsZG8cPJKWemnNGGurXd9tVEPFnJSCzCoAYtVsw7dNW8u7JZ4rZfTFrVFwm7PHLmusTNU3nTFXzGe9`](https://solscan.io/tx/Gyv8KWVqFvsZG8cPJKWemnNGGurXd9tVEPFnJSCzCoAYtVsw7dNW8u7JZ4rZfTFrVFwm7PHLmusTNU3nTFXzGe9?cluster=devnet) | `resolved = true`, `winning_side = 1` (YES), лог pm-AMM `winning_side=Yes` |
+
+DoD E0.4 выполнен полностью: обе подписи в explorer, `Market.authority == PDA`,
+`resolved == true`, скрипт воспроизводится одной командой
+(`scripts/spike/devnet.sh`). **План A выбран, план B не активируется.**
 
 ---
 

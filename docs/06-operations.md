@@ -94,6 +94,29 @@ solana address && solana balance
 3. `POST https://pm-amm-devnet.vercel.app/api/faucet` с `{"wallet":"<pubkey>"}` → 1000 mUSDC + немного SOL (1 раз в час на кошелёк);
 4. Discord хакатона.
 
+**Деплой Verdict на devnet (29.11.2026):**
+
+| | |
+|---|---|
+| Program ID | `9c8wiNWDMW6QQeq5W2JBroWwy2TtpnVdCo8iJ8ZQzszJ` |
+| ProgramData | `9NQsUvmystdytLNz8WrvNmdvYDXL6gxv1rdez3nJpv4z` |
+| Upgrade authority / fee payer | `9C9C1EFKuqJMmM4dZ7EJTW4mvZD65g4p2HK95ayo3nfS` |
+| Размер | 139 568 байт |
+| Deploy signature | `3zVxTmQVG4C5XG9cFtWAngz4tWtm3ibNx6sEg75A79QNqFqHwdQ7aEU9NiGKxtEorfMmxGnKSsEyBCZpPjQQx2gg` |
+
+Передеплой/апгрейд:
+
+```bash
+source scripts/env.sh
+anchor build
+solana program deploy target/deploy/verdict.so --url devnet \
+  --program-id target/deploy/verdict-keypair.json
+```
+
+Ключ программы — `target/deploy/verdict-keypair.json` (gitignored); резервная
+копия в `.toolchain/keys/verdict-program.json`. Без него передеплой на тот же
+адрес невозможен — не удалять `target/deploy/`.
+
 **Девнет-константы pm-AMM:**
 
 | | |

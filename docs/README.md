@@ -33,8 +33,9 @@
 | Скаффолд монорепозитория | готово (конфиги, типы, скелеты) |
 | Тулчейн Solana/Anchor | готово: Agave 4.4.2 + Anchor 1.2.2 в `.toolchain/` (`source scripts/env.sh`) |
 | Карта аккаунтов CPI pm-AMM | готово: [`cpi-accounts.md`](cpi-accounts.md) |
-| CPI-спайк | **локально подтверждён** 29.11 на клоне devnet-байткода pm-AMM; devnet-прогон ждёт SOL на деплой |
-| Программа, keeper, UI | спайк-программа собрана и задеплоена локально; P1 не начат |
+| Программа `verdict` на devnet | `9c8wiNWDMW6QQeq5W2JBroWwy2TtpnVdCo8iJ8ZQzszJ`, 139 568 байт |
+| CPI-спайк (G0) | **пройден на devnet 29.11.2026**: [create](https://solscan.io/tx/2KyWrDH9FMtoaAsnAnebp5LJquPdczc9okz6U2R8jEdNAdBrfGfMsfqoiUR2Qx2X58Dujssk5hTfMYnAt1oXS8EP?cluster=devnet) → [resolve](https://solscan.io/tx/Gyv8KWVqFvsZG8cPJKWemnNGGurXd9tVEPFnJSCzCoAYtVsw7dNW8u7JZ4rZfTFrVFwm7PHLmusTNU3nTFXzGe9?cluster=devnet), `authority = PDA`, `resolved = true` |
+| Keeper, UI | не начаты — следующий шаг P1 |
 
 Что уже проверено вживую: SDK `@pm-amm/sdk` v0.2.0, devnet-константы, фаусет,
 `initialize_market` принимает `authority` параметром, `resolve_market` требует
@@ -58,14 +59,11 @@
 ## Первые три шага
 
 1. **E0.1** — установить Solana CLI и Anchor, проверить `solana -V` и `anchor -V`. ✅
-2. **E0.2** — devnet-кошелёк и ≥3 SOL (фаусеты в `06-operations.md`).
-   Кошелёк `9C9C1EFKuqJMmM4dZ7EJTW4mvZD65g4p2HK95ayo3nfS` создан, но **пуст**:
-   публичный RPC-кран закрыт, faucet.solana.com требует GitHub-логин,
-   SOL-дрип фаусета pm-AMM выключен. Нужно пополнение вручную.
-3. **E0.4** — CPI-спайк: рынок с `authority = PDA` → разрешение от PDA.
-   Локально пройден; devnet — сразу после E0.2.
+2. **E0.2** — devnet-кошелёк и SOL: ✅ `9C9C1EFKuqJMmM4dZ7EJTW4mvZD65g4p2HK95ayo3nfS`
+   (пополнен, после деплоя осталось ~1.73 SOL).
+3. **E0.4** — CPI-спайк: ✅ devnet, рынок с `authority = PDA` разрешён от PDA.
 
-Пока devnet-спайк не закрыт, продуктовый код P1 не пишем.
+G0 пройден — можно начинать P1 (ядро программы).
 
 ---
 

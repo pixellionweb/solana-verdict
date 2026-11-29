@@ -69,6 +69,12 @@
 
 Подробный runbook — в [`05-cpi-spike.md`](05-cpi-spike.md).
 
+**Статус P0 (29.11.2026): все задачи E0.1–E0.5 закрыты, гейт G0 пройден.**
+Devnet-доказательство: [create](https://solscan.io/tx/2KyWrDH9FMtoaAsnAnebp5LJquPdczc9okz6U2R8jEdNAdBrfGfMsfqoiUR2Qx2X58Dujssk5hTfMYnAt1oXS8EP?cluster=devnet)
+с `authority = PDA` и [resolve](https://solscan.io/tx/Gyv8KWVqFvsZG8cPJKWemnNGGurXd9tVEPFnJSCzCoAYtVsw7dNW8u7JZ4rZfTFrVFwm7PHLmusTNU3nTFXzGe9?cluster=devnet)
+от того же PDA. Решение — ADR-001; карта аккаунтов — `docs/cpi-accounts.md`.
+План B не активируется.
+
 ### P1. Ядро программы
 
 | ID | Задача | Оценка | Definition of Done |
