@@ -62,16 +62,26 @@ scripts/              devnet helpers and e2e
 
 ## Status
 
-**Scaffold + design.** The development plan is in [`docs/04-development-plan.md`](docs/04-development-plan.md); the riskiest assumption (CPI from a PDA) is validated in [`docs/05-cpi-spike.md`](docs/05-cpi-spike.md) before any product work starts.
+**Pre-hackathon baseline: the thesis is proven on devnet, the product is being
+built during the hackathon (Dec 1–8).** The riskiest assumption — a pm-AMM
+market whose `authority` is a program PDA — is validated end to end before any
+product work starts. See [`docs/hackathon-scope.md`](docs/hackathon-scope.md)
+for the exact pre-work / hackathon split.
 
 | Milestone | State |
 |---|---|
-| Research and concept | done |
-| Environment + CPI spike | next |
-| Program (5 instructions) | planned |
-| Keeper + adapters | planned |
-| Web UI | planned |
-| Demo + submission | planned |
+| Research and concept | done (pre-hackathon) |
+| Environment + CPI spike | **done on devnet** (pre-hackathon) |
+| Program (5 instructions) | in progress (hackathon) |
+| Keeper + adapters | planned (hackathon) |
+| Web UI | planned (hackathon) |
+| Demo + submission | planned (hackathon) |
+
+The deployed spike on devnet: program
+[`9c8wiNWDMW6QQeq5W2JBroWwy2TtpnVdCo8iJ8ZQzszJ`](https://solscan.io/account/9c8wiNWDMW6QQeq5W2JBroWwy2TtpnVdCo8iJ8ZQzszJ?cluster=devnet),
+[market creation](https://solscan.io/tx/2KyWrDH9FMtoaAsnAnebp5LJquPdczc9okz6U2R8jEdNAdBrfGfMsfqoiUR2Qx2X58Dujssk5hTfMYnAt1oXS8EP?cluster=devnet)
+with `authority = PDA`, [resolution](https://solscan.io/tx/Gyv8KWVqFvsZG8cPJKWemnNGGurXd9tVEPFnJSCzCoAYtVsw7dNW8u7JZ4rZfTFrVFwm7PHLmusTNU3nTFXzGe9?cluster=devnet)
+from that PDA.
 
 ## Getting started
 
@@ -97,6 +107,7 @@ Requires Solana CLI and Anchor — see [`docs/06-operations.md`](docs/06-operati
 | [Operations](docs/06-operations.md) | toolchain, devnet, faucets, conventions |
 | [Reuse plan](docs/07-reuse-plan.md) | same core for Agent Arena and Gnome Tavern |
 | [Decisions](docs/08-decisions.md) | ADR log |
+| [Hackathon scope](docs/hackathon-scope.md) | pre-work vs. work built during the hackathon |
 
 ## Built for
 
