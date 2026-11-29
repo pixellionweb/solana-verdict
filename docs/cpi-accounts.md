@@ -114,8 +114,21 @@ SOLANA_RPC_URL=http://127.0.0.1:18899 WAIT=1 pnpm exec tsx scripts/spike/resolve
 | Шаг | Подпись (local validator) |
 |---|---|
 | create | `2hHzsRVZw76wUZ6LBEvttqbcwoM8QB7Qf1K3FMgaMuspoTJYzsXGbZBGoXfLgb4zmeLaNTdgr6wn5UHdKe1PAiPz` |
-| resolve | _заполняется после прогона_ |
+| resolve | `2c5LiCUCrPZNxikTm2rp7cZ9yi29N7LoACHqQecRZVuVas1tJ1FuDoXDayjRgg9NeucbRuXLQQbtd7PtKB9FarjT` |
 
 Рынок `8WNJsxVWSZXuyETkFLe43UP1bYfxHMCcxu1s1NKaQg66`, authority
-`AqXRgTbG18FvZ8M5hyKWQAFN9D5vkrBPYywxW9RW7nsN`. Это локальный валидатор
-(`http://127.0.0.1:18899`), explorer-ссылки появятся после devnet-прогона.
+`AqXRgTbG18FvZ8M5hyKWQAFN9D5vkrBPYywxW9RW7nsN`. После `resolve`:
+`resolved = true`, `winning_side = 1` (YES), `winning_side` в аккаунте хранится
+как `1 = Yes / 2 = No`.
+
+Это локальный валидатор (`http://127.0.0.1:18899`) с **клоном реального
+devnet-байткода** pm-AMM и Metaplex. Explorer-ссылки появятся после
+devnet-прогона: он требует SOL на деплой (публичные краны закрыты).
+
+Что именно доказывает прогон:
+
+1. `Verdict → invoke_signed(["authority"]) → pm-AMM initialize_market` создаёт
+   рынок, в котором `Market.authority` — PDA, а не кошелёк.
+2. `Verdict → invoke_signed(["authority"]) → pm-AMM resolve_market` проходит
+   проверку `market.authority == signer` внутри pm-AMM. Значит, разрешить такой
+   рынок может только программа Verdict — это и есть ядро продукта.

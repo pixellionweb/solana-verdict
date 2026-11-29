@@ -6,7 +6,8 @@
 
 ## ADR-001. Authority рынка = PDA программы Verdict
 
-**Статус:** предложено, проверяется в E0.4
+**Статус:** подтверждено технически 29.11.2026 (локальный валидатор на клоне
+devnet-байткода pm-AMM). Devnet-прогон — после пополнения кошелька SOL.
 **Дата:** 29.11.2026
 
 **Контекст.** pm-AMM разрешает рынок ключом `market.authority`. Если это кошелёк — доверие к разрешению равно доверию к человеку.
@@ -20,6 +21,23 @@
 - (−) Если не заработает — план B (см. ADR-006).
 
 **Проверка:** E0.4, критерии в `05-cpi-spike.md`.
+
+**Результат E0.4 (29.11.2026).** Программа `verdict` (139 568 байт) собрана
+Anchor 1.2.2 и задеплоена на локальный валидатор, куда клонированы **реальные
+devnet-аккаунты** pm-AMM (`GV1F…`), Metaplex и mUSDC. Оба шага прошли:
+
+| Шаг | Результат | Подпись |
+|---|---|---|
+| `spike_create` → CPI `initialize_market` | `Market.authority = AqXRgTbG18FvZ8M5hyKWQAFN9D5vkrBPYywxW9RW7nsN` (PDA), рынок `8WNJsxVWSZXuyETkFLe43UP1bYfxHMCcxu1s1NKaQg66` | `2hHzsRVZw76wUZ6LBEvttqbcwoM8QB7Qf1K3FMgaMuspoTJYzsXGbZBGoXfLgb4zmeLaNTdgr6wn5UHdKe1PAiPz` |
+| `spike_resolve` → CPI `resolve_market` | `resolved = true`, `winning_side = 1` (YES) | `2c5LiCUCrPZNxikTm2rp7cZ9yi29N7LoACHqQecRZVuVas1tJ1FuDoXDayjRgg9NeucbRuXLQQbtd7PtKB9FarjT` |
+
+CPI-цепочка в логах: `Verdict → pm-AMM InitializeMarket → Metaplex
+CreateMetadataAccountV3`. Проверка `market.authority == signer` выполняется
+самим pm-AMM, то есть обойти Verdict нельзя. Детали — `docs/cpi-accounts.md`.
+
+Осталось для полного DoD E0.4: тот же прогон на devnet (нужны ~2 SOL на деплой;
+публичные RPC-краны закрыты, официальный фаусет требует GitHub-логин, SOL-дрип
+фаусета pm-AMM выключен — `solSkipped: "reserve"`).
 
 ---
 
@@ -109,3 +127,54 @@
 **Решение.** pnpm workspaces: `packages/core`, `keeper`, `apps/web`, `programs/verdict`.
 
 **Последствия.** (+) Один `pnpm -r build`, общие типы. (−) Первичная настройка дольше, чем один package.json.
+
+---
+
+## ADR-009. Authority PDA — системный аккаунт без данных
+
+**Статус:** принято
+**Дата:** 29.11.2026
+
+**Контекст.** `initialize_market` в pm-AMM принимает `authority` как `Signer` и
+как **плательщика ренты** для рынка, обоих минтов, vault и двух
+metadata-аккаунтов. System Program не может списать lamports с аккаунта,
+которым владеет наша программа, поэтому PDA с данными (`Account<Authority>` из
+`03-architecture.md`) в роли плательщика не работает.
+
+**Решение.** Адрес `PDA(["authority"])` остаётся, но **не инициализируется**
+аккаунтом с данными. Перед CPI программа переводит на него lamports обычным
+system transfer (с запасом ~0.06 SOL, остаток возвращается в `create_market` на
+этапе E1.2). Bump хранится в `Spec`, а не в отдельном аккаунте.
+
+**Последствия.**
+- (+) Работает с pm-AMM без патчей; PDA остаётся единственным authority рынка.
+- (+) Меньше аккаунтов и ренты.
+- (−) `03-architecture.md` §3.1 нужно читать с этой поправкой: аккаунта
+  `Authority` в модели нет.
+- (−) Нужно следить за балансом PDA: без lamports `initialize_market` упадёт.
+
+---
+
+## ADR-010. Anchor 1.2.2 + Agave 4.4.2, тулчейн внутри репозитория
+
+**Статус:** принято
+**Дата:** 29.11.2026
+
+**Контекст.** В окружении стоит Agave 4.4.2 и Anchor 1.2.2 (репозиторий
+`otter-sec/anchor`, релизы — готовые бинарники). Скелет программы был написан
+под `anchor-lang 0.31.1` и никогда не компилировался: в нём конфликтовали имена
+`Dispute` (аккаунт и контекст). Плюс песочница DSH запрещает запись вне
+репозитория, а тулчейн и `cargo-build-sbf` пишут в `$HOME`.
+
+**Решение.**
+- `anchor-lang = "1.2.2"`, Agave 4.4.2, platform-tools v1.57 (Rust 1.95).
+- Тулчейн, `CARGO_HOME`, `RUSTUP_HOME` и кошелёк — в `.toolchain/` (gitignored);
+  активация через `source scripts/env.sh`.
+- Anchor ставится бинарником с GitHub Releases, без `avm` (у релизов нет
+  `.tar.gz`-ассетов, на которые рассчитывает avm).
+
+**Последствия.**
+- (+) Сборка воспроизводится в песочнице; версии зафиксированы.
+- (+) Скелет заменён на компилируемый спайк; дизайн P1 остаётся в `03-architecture.md`.
+- (−) На другой машине нужен либо такой же `.toolchain`, либо обычная установка
+  тех же версий (см. `06-operations.md` §2).
