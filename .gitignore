@@ -1,0 +1,28 @@
+# deps
+node_modules/
+.pnpm-store/
+
+# env & keys
+.env
+.env.local
+keys/
+*.json.key
+
+# build
+dist/
+target/
+.anchor/
+apps/web/.next/
+out/
+
+# os / editor
+.DS_Store
+.idea/
+.vscode/
+
+# evidence is intentionally committed (public proofs)
+!evidence/
+
+# local toolchain (sandbox-friendly, never committed)
+.toolchain/
+test-ledger/

@@ -1,0 +1,107 @@
+# Verdict
+
+**Verifiable resolution for prediction markets on Solana.**
+
+Prediction markets on [pm-AMM](https://predict-pm-amm.dev/) are resolved by a single key. Verdict replaces that key with a program: a market is created so that `market.authority` is a PDA, and the PDA only signs a resolution that matches a published, machine-checkable spec — after an attestation, an evidence hash and a dispute window.
+
+> Today anyone who holds the resolution key decides who gets paid. After Verdict, the market decides.
+
+---
+
+## Why pm-AMM
+
+| Approach | Problem for markets with a deadline |
+|---|---|
+| Order book | Nobody quotes a two-sided market on a 50% longshot; LPs vanish near expiry |
+| LMSR | LPs are guaranteed to lose everything at expiry |
+| Constant-product AMM | LVR explodes near 50% and near expiry — LPs bleed unevenly |
+| **pm-AMM** | Uniform LVR and dynamic liquidity withdrawal (√(T−t)): LP losses are predictable, not total |
+
+Verdict adds the missing half of the protocol: pm-AMM already lets the market authority be an arbitrary account — so it can be a program. That is not possible on order-book venues, where resolution is controlled by the operator.
+
+**Flagship markets are perps-native:** funding-rate thresholds, open-interest drops, liquidation cascades, price strikes. These are risks a perp trader cannot hedge with another perp — only with a prediction market.
+
+---
+
+## How it works
+
+```
+create_market ──CPI──▶ pm-AMM.initialize_market(authority = Verdict PDA)
+                              │
+                    users trade YES/NO on pm-AMM
+                              │
+   resolve_at ──▶ keeper reads the metric ──▶ post_attestation(reading, outcome, sha256(evidence))
+                              │
+                     dispute window (bonds on both sides)
+                              │
+                 finalize ──CPI──▶ pm-AMM.resolve_market(outcome)
+                              │
+                    winners claim 1 USDC per winning token
+```
+
+Anyone can re-verify the outcome:
+
+```bash
+verdict verify ./specs/funding-sol.json ./evidence/<hash>.bin ./attestation.json
+```
+
+The verifier recomputes `sha256(JCS(spec))`, hashes the raw API response, re-applies the rule and checks the resolver signature. Four independent checks, four ways to fail.
+
+---
+
+## Repository layout
+
+```
+docs/                 research, architecture, plan, ADRs
+programs/verdict/     Anchor program (PDA authority + CPI into pm-AMM)
+packages/core/        chain-agnostic spec, hashing, adapters, attestations
+keeper/               watches markets, reads metrics, posts attestations
+apps/web/             create / trade / resolve UI (burner wallets for onboarding)
+scripts/              devnet helpers and e2e
+```
+
+## Status
+
+**Scaffold + design.** The development plan is in [`docs/04-development-plan.md`](docs/04-development-plan.md); the riskiest assumption (CPI from a PDA) is validated in [`docs/05-cpi-spike.md`](docs/05-cpi-spike.md) before any product work starts.
+
+| Milestone | State |
+|---|---|
+| Research and concept | done |
+| Environment + CPI spike | next |
+| Program (5 instructions) | planned |
+| Keeper + adapters | planned |
+| Web UI | planned |
+| Demo + submission | planned |
+
+## Getting started
+
+```bash
+pnpm install
+cp .env.example .env.local
+anchor build
+anchor deploy --provider.cluster devnet
+pnpm keeper
+pnpm web
+```
+
+Requires Solana CLI and Anchor — see [`docs/06-operations.md`](docs/06-operations.md). Note: `~/.npm` on the dev machine has root-owned cache files, use `npm --cache /tmp/npmcache` or pnpm.
+
+## Docs
+
+| | |
+|---|---|
+| [Hackathon terms](docs/02-hackathon.md) | prizes, judging criteria, deadlines |
+| [Architecture](docs/03-architecture.md) | accounts, instructions, state machine, CPI |
+| [Development plan](docs/04-development-plan.md) | phases, tasks, gates, scope ladder |
+| [CPI spike](docs/05-cpi-spike.md) | the make-or-break experiment |
+| [Operations](docs/06-operations.md) | toolchain, devnet, faucets, conventions |
+| [Reuse plan](docs/07-reuse-plan.md) | same core for Agent Arena and Gnome Tavern |
+| [Decisions](docs/08-decisions.md) | ADR log |
+
+## Built for
+
+Solana «Perps and Prediction Markets» hackathon, December 2026. pm-AMM program `GV1FMGHRYBjQLaghE5fnGuYCuCcpdt3GD5xEX3TwN16y`.
+
+## License
+
+MIT

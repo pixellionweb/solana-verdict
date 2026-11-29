@@ -1,0 +1,16 @@
+# Anchor workspace. Replace the program id after `anchor init` / `anchor keys list`.
+[programs.devnet]
+verdict = "9c8wiNWDMW6QQeq5W2JBroWwy2TtpnVdCo8iJ8ZQzszJ"
+
+[programs.localnet]
+verdict = "9c8wiNWDMW6QQeq5W2JBroWwy2TtpnVdCo8iJ8ZQzszJ"
+
+[registry]
+url = "https://api.apr.dev"
+
+[provider]
+cluster = "devnet"
+wallet = "~/.config/solana/id.json"
+
+[scripts]
+test = "pnpm test"

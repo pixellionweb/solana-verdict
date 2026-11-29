@@ -1,0 +1,14 @@
+{
+  "name": "@verdict/keeper",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Watches markets, reads metrics at expiry, posts attestations, finalizes resolution",
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "build": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@verdict/core": "workspace:*"
+  }
+}
