@@ -87,10 +87,11 @@ deposit `dxddMr4dVfCQq8q491i9ahaiG3jKimw8AhhJMHYxFvuSadfD6iRmuBUvN6FWk3yAJLXGLWL
 market `5mysHmW7yqEmTuepanVry94UuF9jxZDnLRCxeVdQ4kpC` (L0 > 0, LP-акции у PDA).
 
 Devnet-деплой продуктовой версии выполнен: create
-`5Pj5jAGc1qCAttb24kxeK4P9RNq6GZ7wvWbup3BF3N9Qswfz2vs1QqHD8WC8VnyfkftM3XQtBCShE4uW7vj6cgZ4`,
-attest `5QCe3x3DU2oW5zLqQxLJ4mZieJjWcpHL5sbWHac7UwXVw2YGfgfxKd8283KisMK8HyCQwvrdnrMFZGxED53ZdHq8`,
-finalize `3HVx4BRccJ8bEAUgWbbNUJ9q1wfB9Wk2yhmMD8FP8Xot3tdYmLPRswHSNbayBMegZfdNGNRLmKcBELqDVciLJuss`;
-рынок `44G7pa8yGpWtzQ5GjN5aFGFBXbEftpt8zfSWpWBTGm7c` (spec `FUV8…gFAM`, Finalized).
+`4DQxiTUCcXaahZdT79wbU3HQqP3wpiKZVcZqVrjek1cUCo4iYFVT8KmvcXnBL4K9eMPVgn1RUwdtNTSjj1iqRJ6a`,
+attest `3Ft4jJsf7rK7ni3zVYLV5RftxMho68VU6mbUXZqk2Ezo8e15BbxvMQF2JavczKVAQKytQoxpvXcXdHarERA18bTV`,
+finalize `qjDDw3z2JynDGTQB4XSnHLBxsUgG5ikw9ao4F5KKstEVt1QwXbjquUioxKEN2ERwfkntTJAhvGzQyHUJXoFbUQF`;
+рынок `HZD7V9EoTa6ZPCyM82MEWKgEYKGPn3YTr8H1ghcUSG12` (spec `9TdC…HHf`, Finalized,
+winning_side=YES).
 
 ### P1. Ядро программы
 
@@ -105,6 +106,16 @@ finalize `3HVx4BRccJ8bEAUgWbbNUJ9q1wfB9Wk2yhmMD8FP8Xot3tdYmLPRswHSNbayBMegZfdNGN
 | E1.7 | Тесты (bankrun/anchor test) | 3 | Покрыты: happy path, ранний finalize, двойная аттестация, спор |
 
 ### P2. Keeper и адаптеры
+
+**Статус P2 (01.12.2026): E2.1–E2.8 готовы, кроме длительного прогона keeper'а.**
+JCS, схема спеки, адаптеры funding/http-json/pyth, ed25519-подпись, `verify`
+CLI; 8/8 unit-тестов. Keeper на локальном валидаторе сам аттестовал и
+финализировал рынок `8ivY…yHrA` (attest `5tkV…`, finalize `4wSV…`), CLI
+подтвердил все пять проверок по `evidence/ef2b…`. Devnet-прогон после фикса
+ADR-014: рынок `HZD7…` разрешён в YES. Pyth Hermes требует API key (публичный
+endpoint отдаёт 401), funding и http-json работают без креденшелов.
+
+
 
 | ID | Задача | Оценка | Definition of Done |
 |---|---|---|---|

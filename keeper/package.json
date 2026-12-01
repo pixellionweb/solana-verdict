@@ -9,6 +9,11 @@
     "build": "tsc --noEmit"
   },
   "dependencies": {
+    "@solana/web3.js": "^1.98.4",
     "@verdict/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "tsx": "^4.19.2"
   }
 }

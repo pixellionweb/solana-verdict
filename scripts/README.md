@@ -8,6 +8,7 @@
 | `spike/resolve-market.ts` | **Archived** (tag `pre-hackathon`): resolve that market from the PDA | E0.4 |
 | `spike/devnet.sh` | **Archived** (tag `pre-hackathon`): deploy → create → wait → resolve | E0.4 |
 | `e2e.ts` | `happy`, `dispute` (finalize blocked), `negative` (early/double attest, early finalize), `liquidity` (PDA deposits mUSDC) | E1.2 / E1.7 |
+| `keeper-demo.ts` | Create a market with a spec file so the keeper can run the full loop | E2.7 |
 | `verify.ts` | Re-check an attestation from files | E2.8 |
 
 Local run (no devnet SOL needed): see `docs/cpi-accounts.md` §4 — a

@@ -1,6 +1,21 @@
 import * as ed from "@noble/ed25519";
 import { sha256 } from "@noble/hashes/sha256";
+import { sha512 } from "@noble/hashes/sha512";
 import { bytesToHex, hexToBytes, utf8ToBytes } from "@noble/hashes/utils";
+
+// @noble/ed25519 v2 needs a sha512 implementation for its synchronous helpers
+// (getPublicKey, sign). The async helpers use WebCrypto, but keeping both on
+// the same hash makes the module consistent in Node, browsers and tests.
+ed.etc.sha512Sync = (...messages: Uint8Array[]): Uint8Array => {
+  const total = messages.reduce((sum, m) => sum + m.length, 0);
+  const joined = new Uint8Array(total);
+  let offset = 0;
+  for (const m of messages) {
+    joined.set(m, offset);
+    offset += m.length;
+  }
+  return sha512(joined);
+};
 
 export interface AttestationPayload {
   market: string;

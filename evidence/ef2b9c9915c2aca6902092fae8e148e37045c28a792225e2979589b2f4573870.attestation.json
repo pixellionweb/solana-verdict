@@ -1,0 +1,13 @@
+{
+  "expectedSpecHash": "a2b76fec2d568050e26d466f1674fe3c971e3eb131fb339471216067df487eaf",
+  "payload": {
+    "market": "8ivYMnsRHPSNNPt2HocRxyZpy6ZwuFTBRHF9K6D7yHrA",
+    "specHash": "a2b76fec2d568050e26d466f1674fe3c971e3eb131fb339471216067df487eaf",
+    "reading": 10000,
+    "outcome": 1,
+    "evidenceHash": "ef2b9c9915c2aca6902092fae8e148e37045c28a792225e2979589b2f4573870",
+    "postedAt": 1796148314
+  },
+  "signature": "3600156c153d4710560a384a2ab8049fb324d158fc8bdaf7c92c7755964fa6cde61599f4ff9d26585be8fbb3365fe2ef2b0d42f848be3f76862be21e224cd40e",
+  "resolverPublicKey": "79b824fb5542443002c5ac608c49d78907d786cd8be6748b93a7b38f1b0b4c79"
+}

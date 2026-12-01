@@ -540,7 +540,9 @@ pub mod verdict {
         let authority_bump = ctx.bumps.authority;
         let mut data = Vec::with_capacity(9);
         data.extend_from_slice(&RESOLVE_MARKET_DISC);
-        data.push(attestation.outcome);
+        // Verdict outcome: 0 = NO, 1 = YES. pm-AMM `Side`: Yes = 0, No = 1.
+        // The enums are inverted, so translate explicitly.
+        data.push(1 - attestation.outcome);
 
         let ix = Instruction {
             program_id: ctx.accounts.pm_amm_program.key(),
@@ -862,7 +864,7 @@ pub enum VerdictError {
     BeforeResolveAt,
     #[msg("Only the designated resolver may attest or finalize")]
     Unauthorized,
-    #[msg("Outcome must be 0 (YES) or 1 (NO)")]
+    #[msg("Outcome must be 0 (NO) or 1 (YES)")]
     InvalidOutcome,
     #[msg("Dispute window has already closed")]
     DisputeWindowClosed,

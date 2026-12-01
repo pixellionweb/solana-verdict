@@ -96,7 +96,9 @@ pm_amm::deposit_liquidity(amount)
 
 SDK-билдер `client.ix.initializeMarket({ authority, marketId, endTs, name, initialPriceBps })` принимает `authority` параметром — то есть PDA там поддерживается по замыслу. В Rust повторяем список аккаунтов из билдера и вызываем через `invoke_signed` с seeds `["authority", bump]`.
 
-**Разрешение** (`finalize` → CPI):
+**Разрешение** (`finalize` → CPI). Внимание: `Verdict.outcome` (`0 = NO`,
+`1 = YES`) инвертирован относительно `pm_AMM::Side` (`0 = Yes`, `1 = No`), см.
+ADR-014; в CPI передаётся `1 - outcome`.
 
 ```
 pm_amm::resolve_market(winning_side)

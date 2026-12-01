@@ -189,3 +189,28 @@ solana-test-validator \
 | `anchor init` падает на `cargo metadata` (rustup 1.89) | шаблон Anchor 1.2.2 пинит Rust 1.89 | не использовать `anchor init`; проект уже есть, сборка идёт на Rust 1.95 |
 | `exceeded CUs meter` на `deposit_liquidity` | pm-AMM DepositLiquidity ~365k CU | `ComputeBudgetProgram.setComputeUnitLimit({ units: 900_000 })` |
 | `error[E0433]: cannot find rent in sysvar` | в Anchor 1.x/solana-program 3.x нет модуля `sysvar::rent` | использовать константу `SysvarRent111111111111111111111111111111111` |
+
+## 9. Keeper
+
+Keeper сканирует `Spec`-аккаунты программы, матчит `spec_hash` со файлами в
+`specs/`, в момент `resolve_at` читает метрику, сохраняет сырой ответ в
+`evidence/<sha256>.json`, подписывает аттестацию и публикует её on-chain, затем
+финализирует рынок после окна спора.
+
+```bash
+source scripts/env.sh
+pnpm keeper                    # запуск (по умолчанию poll 15s)
+SOLANA_RPC_URL=... pnpm keeper # другой RPC
+```
+
+Переменные: `RESOLVER_KEYPAIR` (по умолчанию `ANCHOR_WALLET`), `KEEPER_POLL_SECS`,
+`VERDICT_SPECS_DIR`, `VERDICT_EVIDENCE_DIR`. Keeper никогда не финализирует
+рынок, для которого у него нет файла спеки.
+
+Проверка доказательства:
+
+```bash
+pnpm verify specs/<spec>.json evidence/<hash>.json evidence/<hash>.attestation.json
+```
+
+`pyth` требует `PYTH_HERMES_API_KEY` (публичный Hermes отдаёт 401).

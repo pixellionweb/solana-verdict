@@ -12,6 +12,6 @@ export const fundingAdapter: MetricAdapter = {
     const { raw, json, url, fetchedAt } = await fetchRawJson(spec.source.url);
     const picked = pickPath(json, spec.source.pick ?? "lastFundingRate");
     const value = toNumber(picked, "lastFundingRate") * (spec.source.scale ?? 100);
-    return { value, sourceUrl: url, fetchedAt };
+    return { value, raw, sourceUrl: url, fetchedAt };
   },
 };

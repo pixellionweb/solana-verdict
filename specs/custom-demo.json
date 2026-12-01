@@ -1,0 +1,14 @@
+{
+  "v": 1,
+  "market": "5mysHmW7yqEmTuepanVry94UuF9jxZDnLRCxeVdQ4kpC",
+  "question": "Is SOL above $150 on 2026-12-08?",
+  "source": {
+    "kind": "http-json",
+    "url": "https://api.coingecko.com/api/v3/simple/price?ids=solana&vs_currencies=usd",
+    "pick": "solana.usd",
+    "scale": 100,
+    "at": "2026-12-08T00:00:00Z"
+  },
+  "rule": { "op": "gte", "threshold": 15000 },
+  "disputeSecs": 3600
+}

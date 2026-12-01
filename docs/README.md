@@ -35,7 +35,8 @@
 | Карта аккаунтов CPI pm-AMM | готово: [`cpi-accounts.md`](cpi-accounts.md) |
 | Программа `verdict` на devnet | `9c8wiNWDMW6QQeq5W2JBroWwy2TtpnVdCo8iJ8ZQzszJ`, 232 208 байт (create/attest/dispute/finalize + deposit_liquidity) |
 | CPI-спайк (G0) | **пройден на devnet 29.11.2026**: [create](https://solscan.io/tx/2KyWrDH9FMtoaAsnAnebp5LJquPdczc9okz6U2R8jEdNAdBrfGfMsfqoiUR2Qx2X58Dujssk5hTfMYnAt1oXS8EP?cluster=devnet) → [resolve](https://solscan.io/tx/Gyv8KWVqFvsZG8cPJKWemnNGGurXd9tVEPFnJSCzCoAYtVsw7dNW8u7JZ4rZfTFrVFwm7PHLmusTNU3nTFXzGe9?cluster=devnet), `authority = PDA`, `resolved = true` |
-| Keeper, UI | не начаты — следующий шаг P1 |
+| Keeper + adapters | готово: JCS/спеки/адаптеры, keeper-цикл (аттестация + финализация), `verify` CLI |
+| UI | следующий шаг |
 
 Что уже проверено вживую: SDK `@pm-amm/sdk` v0.2.0, devnet-константы, фаусет,
 `initialize_market` принимает `authority` параметром, `resolve_market` требует

@@ -1,0 +1,14 @@
+{
+  "v": 1,
+  "market": "5mysHmW7yqEmTuepanVry94UuF9jxZDnLRCxeVdQ4kpC",
+  "question": "SOL-PERP funding rate >= 0.01% per 8h on 2026-12-08?",
+  "source": {
+    "kind": "funding",
+    "url": "https://fapi.binance.com/fapi/v1/premiumIndex?symbol=SOLUSDT",
+    "pick": "lastFundingRate",
+    "scale": 100,
+    "at": "2026-12-08T00:00:00Z"
+  },
+  "rule": { "op": "gte", "threshold": 0.01 },
+  "disputeSecs": 3600
+}

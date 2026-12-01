@@ -272,7 +272,7 @@ function buildAttestIx(a: MarketAddrs): TransactionInstruction {
   const data = Buffer.concat([
     disc("post_attestation"),
     i64le(12345n),
-    Buffer.from([0]),
+    Buffer.from([1]),
     evidenceHash,
   ]);
   return new TransactionInstruction({
@@ -301,12 +301,12 @@ async function expectFailure(ix: TransactionInstruction, label: string): Promise
 
 async function postAttestation(a: MarketAddrs): Promise<number> {
   await waitUntilCluster(Number(a.resolveAt) + 1, "attest");
-  console.log("[attest] posting outcome=0");
+  console.log("[attest] posting outcome=1 (YES)");
   await send(buildAttestIx(a));
   const spec = decodeSpec((await fetchData(a.spec))!);
   const att = decodeAttestation((await fetchData(a.attestation))!);
   assert(spec.state === 1, `spec state Attested (got ${spec.state})`);
-  assert(att.outcome === 0, "attestation outcome 0");
+  assert(att.outcome === 1, "attestation outcome 1 (YES)");
   console.log(`  spec.state=Attested, posted_at=${att.postedAt}`);
   return att.postedAt;
 }

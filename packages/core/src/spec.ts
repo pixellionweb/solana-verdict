@@ -8,7 +8,7 @@ export const SourceSchema = z.object({
   url: z.string().url(),
   /** Dot path to the value inside the JSON response, e.g. "parsed.0.price.price". */
   pick: z.string().optional(),
-  /** Multiply the raw value by this before comparing (e.g. 100 for bps -> %). */
+  /** Multiply the raw value by this before comparing (e.g. 100 for a rate -> %). */
   scale: z.number().positive().default(1),
   /** ISO timestamp the reading must be taken at. */
   at: z.string().datetime(),
@@ -30,6 +30,25 @@ export const SpecSchema = z.object({
 
 export type Spec = z.infer<typeof SpecSchema>;
 
+/**
+ * The on-chain `reading: i64` and every rule threshold are expressed in
+ * micro-units of the normalized value: reading = round(value * 1e6).
+ * Integer comparison keeps TS, Rust and Go results identical.
+ */
+export const READING_SCALE = 1_000_000;
+
+export function readingFromValue(value: number): number {
+  const scaled = Math.round(value * READING_SCALE);
+  if (!Number.isSafeInteger(scaled)) {
+    throw new Error(`reading ${value} is outside the safe integer range`);
+  }
+  return scaled;
+}
+
+export function thresholdReading(threshold: number): number {
+  return Math.round(threshold * READING_SCALE);
+}
+
 /** sha256(JCS(spec)) — the value stored on-chain. */
 export function hashSpec(spec: Spec): string {
   return bytesToHex(sha256(new TextEncoder().encode(canonicalize(spec))));
@@ -39,13 +58,15 @@ export function parseSpec(input: unknown): Spec {
   return SpecSchema.parse(input);
 }
 
+/** Apply the rule to a reading already expressed in micro-units. */
 export function applyRule(reading: number, rule: Spec["rule"]): 0 | 1 {
+  const threshold = thresholdReading(rule.threshold);
   switch (rule.op) {
     case "gte":
-      return reading >= rule.threshold ? 1 : 0;
+      return reading >= threshold ? 1 : 0;
     case "lte":
-      return reading <= rule.threshold ? 1 : 0;
+      return reading <= threshold ? 1 : 0;
     case "eq":
-      return reading === rule.threshold ? 1 : 0;
+      return reading === threshold ? 1 : 0;
   }
 }
