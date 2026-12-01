@@ -4,9 +4,9 @@
 |---|---|---|
 | `env.sh` | Activate the workspace-local Solana/Anchor toolchain (PATH, HOME, CARGO_HOME, RUSTUP_HOME) | E0.1 |
 | `spike/account-map.ts` | Print the official SDK's account list for `initialize_market` / `resolve_market` | E0.3 |
-| `spike/create-market.ts` | Create a pm-AMM market with `authority = Verdict PDA` (CPI `initialize_market`) | E0.4 |
-| `spike/resolve-market.ts` | Resolve that market from the PDA (CPI `resolve_market`) | E0.4 |
-| `spike/devnet.sh` | One command: wait for SOL → deploy → create → wait → resolve → proof JSON | E0.4 |
+| `spike/create-market.ts` | **Archived** (tag `pre-hackathon`): create a market with `authority = Verdict PDA` | E0.4 |
+| `spike/resolve-market.ts` | **Archived** (tag `pre-hackathon`): resolve that market from the PDA | E0.4 |
+| `spike/devnet.sh` | **Archived** (tag `pre-hackathon`): deploy → create → wait → resolve | E0.4 |
 | `e2e.ts` | Full cycle: `happy`, `dispute` (finalize blocked), `negative` (early attest / double attest / early finalize) | E1.7 |
 | `verify.ts` | Re-check an attestation from files | E2.8 |
 

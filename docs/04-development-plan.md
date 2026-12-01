@@ -80,8 +80,11 @@ Devnet-доказательство: [create](https://solscan.io/tx/2KyWrDH9FMto
 проходят три сценария e2e: `happy` (create → attest → finalize, `resolved=true`),
 `dispute` (create → attest → dispute → finalize заблокирован) и `negative`
 (аттестация до `resolve_at`, двойная аттестация, finalize внутри окна — все
-отклонены). Devnet-деплой продуктовой версии — после апгрейда программы
-(нужен SOL на buffer).
+отклонены). Devnet-деплой продуктовой версии выполнен: create
+`5Pj5jAGc1qCAttb24kxeK4P9RNq6GZ7wvWbup3BF3N9Qswfz2vs1QqHD8WC8VnyfkftM3XQtBCShE4uW7vj6cgZ4`,
+attest `5QCe3x3DU2oW5zLqQxLJ4mZieJjWcpHL5sbWHac7UwXVw2YGfgfxKd8283KisMK8HyCQwvrdnrMFZGxED53ZdHq8`,
+finalize `3HVx4BRccJ8bEAUgWbbNUJ9q1wfB9Wk2yhmMD8FP8Xot3tdYmLPRswHSNbayBMegZfdNGNRLmKcBELqDVciLJuss`;
+рынок `44G7pa8yGpWtzQ5GjN5aFGFBXbEftpt8zfSWpWBTGm7c` (spec `FUV8…gFAM`, Finalized).
 
 ### P1. Ядро программы
 

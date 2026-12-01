@@ -43,6 +43,10 @@ CreateMetadataAccountV3`. Проверка `market.authority == signer` выпо
 | `spike_create` | [`2KyWrDH9FMtoaAsnAnebp5LJquPdczc9okz6U2R8jEdNAdBrfGfMsfqoiUR2Qx2X58Dujssk5hTfMYnAt1oXS8EP`](https://solscan.io/tx/2KyWrDH9FMtoaAsnAnebp5LJquPdczc9okz6U2R8jEdNAdBrfGfMsfqoiUR2Qx2X58Dujssk5hTfMYnAt1oXS8EP?cluster=devnet) | рынок `3NMQWNerfVzb2BfJ7PoUmS1Eg1QuAyd7wQGsMbduFoan`, `Market.authority = AqXRgTbG18FvZ8M5hyKWQAFN9D5vkrBPYywxW9RW7nsN` (PDA) |
 | `spike_resolve` | [`Gyv8KWVqFvsZG8cPJKWemnNGGurXd9tVEPFnJSCzCoAYtVsw7dNW8u7JZ4rZfTFrVFwm7PHLmusTNU3nTFXzGe9`](https://solscan.io/tx/Gyv8KWVqFvsZG8cPJKWemnNGGurXd9tVEPFnJSCzCoAYtVsw7dNW8u7JZ4rZfTFrVFwm7PHLmusTNU3nTFXzGe9?cluster=devnet) | `resolved = true`, `winning_side = 1` (YES), лог pm-AMM `winning_side=Yes` |
 
+01.12.2026 программа на том же program id обновлена до продуктовой версии
+(P1, 214 416 байт); спайк-инструкции из неё удалены, исторические подписи
+остаются валидными для старого байткода.
+
 DoD E0.4 выполнен полностью: обе подписи в explorer, `Market.authority == PDA`,
 `resolved == true`, скрипт воспроизводится одной командой
 (`scripts/spike/devnet.sh`). **План A выбран, план B не активируется.**

@@ -72,16 +72,32 @@ for the exact pre-work / hackathon split.
 |---|---|
 | Research and concept | done (pre-hackathon) |
 | Environment + CPI spike | **done on devnet** (pre-hackathon) |
-| Program (5 instructions) | **core done** (create/attest/dispute/finalize + bonds), e2e on local validator |
+| Program (4 instructions) | **done**: create/attest/dispute/finalize + bonds, deployed on devnet |
 | Keeper + adapters | planned (hackathon) |
 | Web UI | planned (hackathon) |
 | Demo + submission | planned (hackathon) |
 
-The deployed spike on devnet: program
-[`9c8wiNWDMW6QQeq5W2JBroWwy2TtpnVdCo8iJ8ZQzszJ`](https://solscan.io/account/9c8wiNWDMW6QQeq5W2JBroWwy2TtpnVdCo8iJ8ZQzszJ?cluster=devnet),
+The product program is deployed on devnet:
+[`9c8wiNWDMW6QQeq5W2JBroWwy2TtpnVdCo8iJ8ZQzszJ`](https://solscan.io/account/9c8wiNWDMW6QQeq5W2JBroWwy2TtpnVdCo8iJ8ZQzszJ?cluster=devnet)
+(214 416 bytes, [deploy tx](https://solscan.io/tx/3KZZHDNQaKvuqrEEs51Tdf2829YqA85bP6PsNhNedoBtjJ32krnGXiebmebgWjqUXdU8s1e7jyGKLreEJ61DmUuM?cluster=devnet)).
+The CPI spike it grew out of (same program id, previous bytecode) is proven by
 [market creation](https://solscan.io/tx/2KyWrDH9FMtoaAsnAnebp5LJquPdczc9okz6U2R8jEdNAdBrfGfMsfqoiUR2Qx2X58Dujssk5hTfMYnAt1oXS8EP?cluster=devnet)
-with `authority = PDA`, [resolution](https://solscan.io/tx/Gyv8KWVqFvsZG8cPJKWemnNGGurXd9tVEPFnJSCzCoAYtVsw7dNW8u7JZ4rZfTFrVFwm7PHLmusTNU3nTFXzGe9?cluster=devnet)
+with `authority = PDA` and [resolution](https://solscan.io/tx/Gyv8KWVqFvsZG8cPJKWemnNGGurXd9tVEPFnJSCzCoAYtVsw7dNW8u7JZ4rZfTFrVFwm7PHLmusTNU3nTFXzGe9?cluster=devnet)
 from that PDA.
+
+End-to-end test (local validator with cloned devnet pm-AMM, or devnet):
+
+```bash
+pnpm exec tsx scripts/e2e.ts happy     # create → attest → finalize
+pnpm exec tsx scripts/e2e.ts dispute   # dispute blocks finalize
+pnpm exec tsx scripts/e2e.ts negative  # early/double attest, early finalize
+```
+
+Devnet P1 run (01.12.2026): [create](https://solscan.io/tx/5Pj5jAGc1qCAttb24kxeK4P9RNq6GZ7wvWbup3BF3N9Qswfz2vs1QqHD8WC8VnyfkftM3XQtBCShE4uW7vj6cgZ4?cluster=devnet)
+→ [attest](https://solscan.io/tx/5QCe3x3DU2oW5zLqQxLJ4mZieJjWcpHL5sbWHac7UwXVw2YGfgfxKd8283KisMK8HyCQwvrdnrMFZGxED53ZdHq8?cluster=devnet)
+→ [finalize](https://solscan.io/tx/3HVx4BRccJ8bEAUgWbbNUJ9q1wfB9Wk2yhmMD8FP8Xot3tdYmLPRswHSNbayBMegZfdNGNRLmKcBELqDVciLJuss?cluster=devnet);
+market [`44G7…Gm7c`](https://solscan.io/account/44G7pa8yGpWtzQ5GjN5aFGFBXbEftpt8zfSWpWBTGm7c?cluster=devnet),
+spec `FUV8…gFAM`, `state = Finalized`, `resolved = true`, `winning_side = YES`.
 
 ## Getting started
 
