@@ -72,7 +72,7 @@ for the exact pre-work / hackathon split.
 |---|---|
 | Research and concept | done (pre-hackathon) |
 | Environment + CPI spike | **done on devnet** (pre-hackathon) |
-| Program (4 instructions) | **done**: create/attest/dispute/finalize + bonds, deployed on devnet |
+| Program (4 instructions) | create/attest/dispute/finalize + bonds done; **liquidity deposit pending** |
 | Keeper + adapters | planned (hackathon) |
 | Web UI | planned (hackathon) |
 | Demo + submission | planned (hackathon) |

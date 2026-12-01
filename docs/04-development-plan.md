@@ -75,7 +75,10 @@ Devnet-доказательство: [create](https://solscan.io/tx/2KyWrDH9FMto
 от того же PDA. Решение — ADR-001; карта аккаунтов — `docs/cpi-accounts.md`.
 План B не активируется.
 
-**Статус P1 (01.12.2026): E1.1–E1.7 готовы.** Программа собирается,
+**Статус P1 (01.12.2026): E1.1 и E1.3–E1.7 готовы; E1.2 — частично.**
+`create_market` делает CPI `initialize_market` + init `Spec` + возврат остатка
+ренты, но **`deposit_liquidity` ещё не реализован**, поэтому рынки пока
+неторгуемые. Это следующий шаг перед keeper'ом. Программа собирается,
 `cargo clippy` чистый. На локальном валидаторе с клоном реального pm-AMM
 проходят три сценария e2e: `happy` (create → attest → finalize, `resolved=true`),
 `dispute` (create → attest → dispute → finalize заблокирован) и `negative`
