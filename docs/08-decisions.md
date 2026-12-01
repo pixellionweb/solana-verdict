@@ -186,3 +186,35 @@ system transfer (с запасом ~0.06 SOL, остаток возвращае�
 - (+) Скелет заменён на компилируемый спайк; дизайн P1 остаётся в `03-architecture.md`.
 - (−) На другой машине нужен либо такой же `.toolchain`, либо обычная установка
   тех же версий (см. `06-operations.md` §2).
+
+---
+
+## ADR-011. create_market: market_id, resolver = payer, залоги в escrow
+
+**Статус:** принято (P1)
+**Дата:** 01.12.2026
+
+**Контекст.** В `03-architecture.md` сигнатура `create_market` не содержала
+`market_id`, а `Spec` — `resolver_bond`. На практике:
+- pm-AMM выводит адрес рынка из `market_id` (`["market", u64_le]`), без него CPI
+  невозможен;
+- в MVP нет отдельного ключа резолвера: аттестацию и финализацию делает тот, кто
+  создал рынок (keeper = тот же ключ);
+- залоги нужно где-то хранить: отдельный системный PDA `["escrow", market]`
+  дешевле аккаунта с данными.
+
+**Решение.**
+- `create_market(market_id, spec_hash, name, end_ts, initial_price_bps,
+  resolve_at, dispute_secs, resolver_bond)`.
+- `spec.resolver = payer` (MVP; в v2 — отдельный аргумент).
+- `resolver_bond > 0`: резолвер вносит его в `post_attestation`, спорщик — `2×`
+  в `dispute`; `finalize` возвращает залог резолверу; при споре средства
+  заморожены до ручного арбитража (v2).
+- Escrow — системный PDA `["escrow", market]` без данных.
+
+**Последствия.**
+- (+) Полный цикл работает end-to-end: create → attest → dispute/finalize.
+- (+) Остаток ренты с authority-PDA сразу возвращается создателю.
+- (−) Ключ создателя = резолвер: для демо ок, для v2 нужен отдельный resolver.
+- (−) Спорные залоги в MVP заморожены навсегда (арбитража нет) — честно
+  описать в README.

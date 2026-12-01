@@ -75,7 +75,7 @@ pub struct Attestation {
 | # | Инструкция | Аргументы | Ключевые проверки |
 |---|---|---|---|
 | 1 | `initialize_authority` | — | Один раз; создаёт PDA |
-| 2 | `create_market` | `spec_hash`, `name`, `end_ts`, `initial_price_bps`, `deposit`, `dispute_secs`, `resolve_at` | `end_ts ≥ now+300`, `resolve_at ≥ end_ts`, `dispute_secs ∈ [60, 7d]`, `deposit > 0` |
+| 2 | `create_market` | `market_id`, `spec_hash`, `name`, `end_ts`, `initial_price_bps`, `resolve_at`, `dispute_secs`, `resolver_bond` | `end_ts > now+300`, `resolve_at ≥ end_ts`, `dispute_secs ∈ [60, 7d]`, `resolver_bond > 0` (см. ADR-011) |
 | 3 | `post_attestation` | `reading`, `outcome`, `evidence_hash` | `now ≥ resolve_at`, `state == Open`, `signer == resolver` (MVP) |
 | 4 | `dispute` | `reason_hash` | `state == Attested`, `now < posted_at + dispute_secs`, залог внесён |
 | 5 | `finalize` | — | `state == Attested`, `now ≥ posted_at + dispute_secs` → CPI `resolve_market(outcome)` |
