@@ -261,8 +261,7 @@ async function createMarket(client: any, label: string): Promise<MarketAddrs> {
   };
 }
 
-async function postAttestation(a: MarketAddrs): Promise<number> {
-  await waitUntilCluster(Number(a.resolveAt) + 1, "attest");
+function buildAttestIx(a: MarketAddrs): TransactionInstruction {
   const evidenceHash = sha256(`evidence-${a.marketId}`);
   const data = Buffer.concat([
     disc("post_attestation"),
@@ -270,7 +269,7 @@ async function postAttestation(a: MarketAddrs): Promise<number> {
     Buffer.from([0]),
     evidenceHash,
   ]);
-  const ix = new TransactionInstruction({
+  return new TransactionInstruction({
     programId: VERDICT,
     keys: [
       { pubkey: a.market, isSigner: false, isWritable: false },
@@ -282,8 +281,22 @@ async function postAttestation(a: MarketAddrs): Promise<number> {
     ],
     data,
   });
+}
+
+async function expectFailure(ix: TransactionInstruction, label: string): Promise<void> {
+  try {
+    await send(ix);
+  } catch {
+    console.log(`  ${label}: rejected as expected`);
+    return;
+  }
+  throw new Error(`${label}: unexpectedly succeeded`);
+}
+
+async function postAttestation(a: MarketAddrs): Promise<number> {
+  await waitUntilCluster(Number(a.resolveAt) + 1, "attest");
   console.log("[attest] posting outcome=0");
-  await send(ix);
+  await send(buildAttestIx(a));
   const spec = decodeSpec((await fetchData(a.spec))!);
   const att = decodeAttestation((await fetchData(a.attestation))!);
   assert(spec.state === 1, `spec state Attested (got ${spec.state})`);
@@ -371,6 +384,16 @@ async function main(): Promise<void> {
     const spec = decodeSpec((await fetchData(a.spec))!);
     assert(spec.state === 2, "spec stays Disputed");
     console.log("\nDISPUTE PATH OK (finalize blocked)");
+  } else if (mode === "negative") {
+    const a = await createMarket(client, "negative");
+    console.log("\n[negative] attestation before resolve_at");
+    await expectFailure(buildAttestIx(a), "attest-before-resolve");
+    await postAttestation(a);
+    console.log("\n[negative] double attestation");
+    await expectFailure(buildAttestIx(a), "double-attest");
+    console.log("\n[negative] finalize inside the dispute window");
+    await finalize(a, false);
+    console.log("\nNEGATIVE PATH OK");
   } else {
     throw new Error(`unknown mode: ${mode}`);
   }

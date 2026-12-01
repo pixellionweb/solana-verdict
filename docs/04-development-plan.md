@@ -75,10 +75,13 @@ Devnet-доказательство: [create](https://solscan.io/tx/2KyWrDH9FMto
 от того же PDA. Решение — ADR-001; карта аккаунтов — `docs/cpi-accounts.md`.
 План B не активируется.
 
-**Статус P1 (01.12.2026):** E1.1–E1.5 готовы. Программа собирается, e2e на
-локальном валидаторе с клоном pm-AMM проходит: happy path (create → attest →
-finalize) и dispute path (create → attest → dispute → finalize заблокирован).
-Осталось: негативные тесты (E1.7) и финальная чистка событий/ошибок (E1.6).
+**Статус P1 (01.12.2026): E1.1–E1.7 готовы.** Программа собирается,
+`cargo clippy` чистый. На локальном валидаторе с клоном реального pm-AMM
+проходят три сценария e2e: `happy` (create → attest → finalize, `resolved=true`),
+`dispute` (create → attest → dispute → finalize заблокирован) и `negative`
+(аттестация до `resolve_at`, двойная аттестация, finalize внутри окна — все
+отклонены). Devnet-деплой продуктовой версии — после апгрейда программы
+(нужен SOL на buffer).
 
 ### P1. Ядро программы
 
