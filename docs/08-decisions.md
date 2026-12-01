@@ -222,3 +222,29 @@ system transfer (с запасом ~0.06 SOL, остаток возвращае�
 - (−) Ключ создателя = резолвер: для демо ок, для v2 нужен отдельный resolver.
 - (−) Спорные залоги в MVP заморожены навсегда (арбитража нет) — честно
   описать в README.
+
+---
+
+## ADR-012. deposit_liquidity: клиент финансирует ATA PDA, программа платит ренту LP
+
+**Статус:** принято (P1, E1.2)
+**Дата:** 01.12.2026
+
+**Контекст.** pm-AMM `deposit_liquidity` требует `signer` = authority,
+`user_collateral.owner == signer` и создаёт `lp_position` с `payer = signer`.
+То есть PDA нужен собственный ATA для mUSDC и lamports на ренту LP-позиции.
+Плюс `DepositLiquidity` в pm-AMM тяжёлый: ~365k compute units.
+
+**Решение.**
+- Клиент создаёт ATA PDA (idempotent) и переводит на него mUSDC до вызова.
+- `deposit_liquidity(amount)` в Verdict проверяет PDA, ATA, vault и LP-PDA,
+  пополняет PDA на 0.06 SOL, делает CPI `deposit_liquidity` через
+  `invoke_signed`, затем возвращает остаток lamports плательщику.
+- Клиент ставит compute unit limit 900k на транзакцию депозита.
+
+**Последствия.**
+- (+) Рынок становится торгуемым; LP-позиция принадлежит PDA, не человеку.
+- (+) Никаких доверенных ключей в депозите — всё подписывает программа.
+- (−) Создание рынка с ликвидностью — две транзакции (ATA+transfer, затем
+  Verdict deposit); можно батчить в одну с compute budget.
+- (−) В MVP плательщик = создатель рынка; в v2 — отдельный funder.

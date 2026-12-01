@@ -139,6 +139,110 @@
       ]
     },
     {
+      "name": "deposit_liquidity",
+      "docs": [
+        "Deposit mUSDC held by the PDA into the pm-AMM market.",
+        "",
+        "The client creates the PDA's associated token account and funds it",
+        "first; this instruction signs the pm-AMM `deposit_liquidity` CPI and",
+        "tops up the PDA so it can pay rent for the LP position account."
+      ],
+      "discriminator": [
+        245,
+        99,
+        59,
+        25,
+        151,
+        71,
+        233,
+        249
+      ],
+      "accounts": [
+        {
+          "name": "payer",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "authority",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  97,
+                  117,
+                  116,
+                  104,
+                  111,
+                  114,
+                  105,
+                  116,
+                  121
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "name": "market",
+          "writable": true
+        },
+        {
+          "name": "spec",
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  115,
+                  112,
+                  101,
+                  99
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "market"
+              }
+            ]
+          }
+        },
+        {
+          "name": "collateral_mint"
+        },
+        {
+          "name": "vault",
+          "writable": true
+        },
+        {
+          "name": "user_collateral",
+          "writable": true
+        },
+        {
+          "name": "lp_position",
+          "writable": true
+        },
+        {
+          "name": "pm_amm_program"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        },
+        {
+          "name": "token_program"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
       "name": "dispute",
       "docs": [
         "Raise a dispute inside the window. Blocks `finalize` until arbitration."
@@ -581,6 +685,19 @@
       ]
     },
     {
+      "name": "LiquidityDeposited",
+      "discriminator": [
+        218,
+        155,
+        74,
+        193,
+        59,
+        66,
+        94,
+        122
+      ]
+    },
+    {
       "name": "MarketCreated",
       "discriminator": [
         88,
@@ -712,6 +829,21 @@
     },
     {
       "code": 6023,
+      "name": "InvalidAmount",
+      "msg": "Amount must be at least 0.001 USDC (1000 base units)"
+    },
+    {
+      "code": 6024,
+      "name": "InvalidLpPosition",
+      "msg": "LP position does not match the pm-AMM PDA"
+    },
+    {
+      "code": 6025,
+      "name": "InvalidUserCollateral",
+      "msg": "User collateral must be the PDA's associated token account"
+    },
+    {
+      "code": 6026,
       "name": "MathOverflow",
       "msg": "Arithmetic overflow"
     }
@@ -865,6 +997,26 @@
           {
             "name": "outcome",
             "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "LiquidityDeposited",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "market",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "lp_position",
+            "type": "pubkey"
           }
         ]
       }

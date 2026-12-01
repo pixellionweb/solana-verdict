@@ -72,7 +72,7 @@ for the exact pre-work / hackathon split.
 |---|---|
 | Research and concept | done (pre-hackathon) |
 | Environment + CPI spike | **done on devnet** (pre-hackathon) |
-| Program (4 instructions) | create/attest/dispute/finalize + bonds done; **liquidity deposit pending** |
+| Program (5 instructions) | create/attest/dispute/finalize + bonds + **liquidity deposit**, deployed on devnet |
 | Keeper + adapters | planned (hackathon) |
 | Web UI | planned (hackathon) |
 | Demo + submission | planned (hackathon) |
@@ -98,6 +98,10 @@ Devnet P1 run (01.12.2026): [create](https://solscan.io/tx/5Pj5jAGc1qCAttb24kxeK
 → [finalize](https://solscan.io/tx/3HVx4BRccJ8bEAUgWbbNUJ9q1wfB9Wk2yhmMD8FP8Xot3tdYmLPRswHSNbayBMegZfdNGNRLmKcBELqDVciLJuss?cluster=devnet);
 market [`44G7…Gm7c`](https://solscan.io/account/44G7pa8yGpWtzQ5GjN5aFGFBXbEftpt8zfSWpWBTGm7c?cluster=devnet),
 spec `FUV8…gFAM`, `state = Finalized`, `resolved = true`, `winning_side = YES`.
+
+Liquidity deposit on devnet (01.12.2026): [create](https://solscan.io/tx/5pjRdzMzEFNg5A2bYVGmVQWLP4u9g7CYn8dErzhaatzzXdx5Y92jQg3KGJoRTRxppoDw2NivkgCuiqPPGJRGnVsL?cluster=devnet)
+→ [deposit 50 mUSDC](https://solscan.io/tx/dxddMr4dVfCQq8q491i9ahaiG3jKimw8AhhJMHYxFvuSadfD6iRmuBUvN6FWk3yAJLXGLWLEywTg9iEkWEiwASw?cluster=devnet);
+market [`5mys…4kpC`](https://solscan.io/account/5mysHmW7yqEmTuepanVry94UuF9jxZDnLRCxeVdQ4kpC?cluster=devnet) has `L_0 > 0` and the PDA owns LP shares.
 
 ## Getting started
 

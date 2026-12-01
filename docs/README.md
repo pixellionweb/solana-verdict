@@ -33,7 +33,7 @@
 | Скаффолд монорепозитория | готово (конфиги, типы, скелеты) |
 | Тулчейн Solana/Anchor | готово: Agave 4.4.2 + Anchor 1.2.2 в `.toolchain/` (`source scripts/env.sh`) |
 | Карта аккаунтов CPI pm-AMM | готово: [`cpi-accounts.md`](cpi-accounts.md) |
-| Программа `verdict` на devnet | `9c8wiNWDMW6QQeq5W2JBroWwy2TtpnVdCo8iJ8ZQzszJ`, 214 416 байт (create/attest/dispute/finalize; liquidity — следующий шаг) |
+| Программа `verdict` на devnet | `9c8wiNWDMW6QQeq5W2JBroWwy2TtpnVdCo8iJ8ZQzszJ`, 232 208 байт (create/attest/dispute/finalize + deposit_liquidity) |
 | CPI-спайк (G0) | **пройден на devnet 29.11.2026**: [create](https://solscan.io/tx/2KyWrDH9FMtoaAsnAnebp5LJquPdczc9okz6U2R8jEdNAdBrfGfMsfqoiUR2Qx2X58Dujssk5hTfMYnAt1oXS8EP?cluster=devnet) → [resolve](https://solscan.io/tx/Gyv8KWVqFvsZG8cPJKWemnNGGurXd9tVEPFnJSCzCoAYtVsw7dNW8u7JZ4rZfTFrVFwm7PHLmusTNU3nTFXzGe9?cluster=devnet), `authority = PDA`, `resolved = true` |
 | Keeper, UI | не начаты — следующий шаг P1 |
 

@@ -75,15 +75,18 @@ Devnet-доказательство: [create](https://solscan.io/tx/2KyWrDH9FMto
 от того же PDA. Решение — ADR-001; карта аккаунтов — `docs/cpi-accounts.md`.
 План B не активируется.
 
-**Статус P1 (01.12.2026): E1.1 и E1.3–E1.7 готовы; E1.2 — частично.**
-`create_market` делает CPI `initialize_market` + init `Spec` + возврат остатка
-ренты, но **`deposit_liquidity` ещё не реализован**, поэтому рынки пока
-неторгуемые. Это следующий шаг перед keeper'ом. Программа собирается,
+**Статус P1 (01.12.2026): E1.1–E1.7 готовы.** `create_market` делает CPI
+`initialize_market` + init `Spec` + возврат остатка ренты; `deposit_liquidity`
+(CPI pm-AMM от PDA) внесён и проверен на devnet — рынок торгуемый. Программа собирается,
 `cargo clippy` чистый. На локальном валидаторе с клоном реального pm-AMM
 проходят три сценария e2e: `happy` (create → attest → finalize, `resolved=true`),
 `dispute` (create → attest → dispute → finalize заблокирован) и `negative`
 (аттестация до `resolve_at`, двойная аттестация, finalize внутри окна — все
-отклонены). Devnet-деплой продуктовой версии выполнен: create
+отклонены). Devnet-лицензия liquidity: create `5pjRdzMzEFNg5A2bYVGmVQWLP4u9g7CYn8dErzhaatzzXdx5Y92jQg3KGJoRTRxppoDw2NivkgCuiqPPGJRGnVsL`,
+deposit `dxddMr4dVfCQq8q491i9ahaiG3jKimw8AhhJMHYxFvuSadfD6iRmuBUvN6FWk3yAJLXGLWLEywTg9iEkWEiwASw`,
+market `5mysHmW7yqEmTuepanVry94UuF9jxZDnLRCxeVdQ4kpC` (L0 > 0, LP-акции у PDA).
+
+Devnet-деплой продуктовой версии выполнен: create
 `5Pj5jAGc1qCAttb24kxeK4P9RNq6GZ7wvWbup3BF3N9Qswfz2vs1QqHD8WC8VnyfkftM3XQtBCShE4uW7vj6cgZ4`,
 attest `5QCe3x3DU2oW5zLqQxLJ4mZieJjWcpHL5sbWHac7UwXVw2YGfgfxKd8283KisMK8HyCQwvrdnrMFZGxED53ZdHq8`,
 finalize `3HVx4BRccJ8bEAUgWbbNUJ9q1wfB9Wk2yhmMD8FP8Xot3tdYmLPRswHSNbayBMegZfdNGNRLmKcBELqDVciLJuss`;

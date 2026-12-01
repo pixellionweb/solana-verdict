@@ -39,6 +39,7 @@ pub const RENT_SYSVAR_ID: Pubkey = pubkey!("SysvarRent11111111111111111111111111
 /// Anchor discriminators from the pm-AMM IDL (sha256("global:<name>")[0..8]).
 const INITIALIZE_MARKET_DISC: [u8; 8] = [35, 35, 189, 193, 155, 48, 170, 203];
 const RESOLVE_MARKET_DISC: [u8; 8] = [155, 23, 80, 173, 46, 74, 23, 239];
+const DEPOSIT_LIQUIDITY_DISC: [u8; 8] = [245, 99, 59, 25, 151, 71, 233, 249];
 
 const AUTHORITY_SEED: &[u8] = b"authority";
 const SPEC_SEED: &[u8] = b"spec";
@@ -51,6 +52,11 @@ const YES_MINT_SEED: &[u8] = b"yes_mint";
 const NO_MINT_SEED: &[u8] = b"no_mint";
 const VAULT_SEED: &[u8] = b"vault";
 const METADATA_SEED: &[u8] = b"metadata";
+const LP_SEED: &[u8] = b"lp";
+
+/// Associated Token Account program id.
+pub const ASSOCIATED_TOKEN_PROGRAM_ID: Pubkey =
+    pubkey!("ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL");
 
 /// Lamports topped up on the authority PDA before a pm-AMM create. The CPI
 /// spends ~0.04 SOL on rent; the remainder is refunded to the payer right away.
@@ -249,6 +255,146 @@ pub mod verdict {
             authority,
             spec_hash,
             resolve_at,
+        });
+        Ok(())
+    }
+
+    /// Deposit mUSDC held by the PDA into the pm-AMM market.
+    ///
+    /// The client creates the PDA's associated token account and funds it
+    /// first; this instruction signs the pm-AMM `deposit_liquidity` CPI and
+    /// tops up the PDA so it can pay rent for the LP position account.
+    pub fn deposit_liquidity(ctx: Context<DepositLiquidity>, amount: u64) -> Result<()> {
+        require!(amount >= 1_000, VerdictError::InvalidAmount);
+
+        let spec = &ctx.accounts.spec;
+        require!(spec.state == MarketState::Open, VerdictError::InvalidState);
+        require_keys_eq!(
+            spec.market,
+            ctx.accounts.market.key(),
+            VerdictError::InvalidMarket
+        );
+
+        let pm_amm = ctx.accounts.pm_amm_program.key();
+        require_keys_eq!(pm_amm, PM_AMM_PROGRAM_ID, VerdictError::WrongPmAmmProgram);
+        require_keys_eq!(
+            ctx.accounts.token_program.key(),
+            SPL_TOKEN_PROGRAM_ID,
+            VerdictError::WrongTokenProgram
+        );
+        require_keys_eq!(
+            *ctx.accounts.market.to_account_info().owner,
+            PM_AMM_PROGRAM_ID,
+            VerdictError::InvalidMarket
+        );
+
+        let (authority, authority_bump) =
+            Pubkey::find_program_address(&[AUTHORITY_SEED], ctx.program_id);
+        require_keys_eq!(
+            ctx.accounts.authority.key(),
+            authority,
+            VerdictError::InvalidAuthority
+        );
+
+        let market_key = ctx.accounts.market.key();
+        let (vault, _) =
+            Pubkey::find_program_address(&[VAULT_SEED, market_key.as_ref()], &pm_amm);
+        require_keys_eq!(ctx.accounts.vault.key(), vault, VerdictError::InvalidVault);
+
+        let (lp_position, _) = Pubkey::find_program_address(
+            &[LP_SEED, market_key.as_ref(), authority.as_ref()],
+            &pm_amm,
+        );
+        require_keys_eq!(
+            ctx.accounts.lp_position.key(),
+            lp_position,
+            VerdictError::InvalidLpPosition
+        );
+
+        let (user_collateral, _) = Pubkey::find_program_address(
+            &[
+                authority.as_ref(),
+                SPL_TOKEN_PROGRAM_ID.as_ref(),
+                ctx.accounts.collateral_mint.key().as_ref(),
+            ],
+            &ASSOCIATED_TOKEN_PROGRAM_ID,
+        );
+        require_keys_eq!(
+            ctx.accounts.user_collateral.key(),
+            user_collateral,
+            VerdictError::InvalidUserCollateral
+        );
+
+        // The pm-AMM LP position is created with `payer = signer`, so the PDA
+        // needs lamports before the CPI; the remainder is refunded right after.
+        let current = ctx.accounts.authority.to_account_info().lamports();
+        if current < AUTHORITY_TARGET_LAMPORTS {
+            let ix = system_instruction::transfer(
+                &ctx.accounts.payer.key(),
+                &authority,
+                AUTHORITY_TARGET_LAMPORTS - current,
+            );
+            invoke(
+                &ix,
+                &[
+                    ctx.accounts.payer.to_account_info(),
+                    ctx.accounts.authority.to_account_info(),
+                    ctx.accounts.system_program.to_account_info(),
+                ],
+            )?;
+        }
+
+        let mut data = Vec::with_capacity(16);
+        data.extend_from_slice(&DEPOSIT_LIQUIDITY_DISC);
+        data.extend_from_slice(&amount.to_le_bytes());
+
+        let ix = Instruction {
+            program_id: pm_amm,
+            accounts: vec![
+                AccountMeta::new(authority, true),
+                AccountMeta::new(market_key, false),
+                AccountMeta::new_readonly(ctx.accounts.collateral_mint.key(), false),
+                AccountMeta::new(vault, false),
+                AccountMeta::new(user_collateral, false),
+                AccountMeta::new(lp_position, false),
+                AccountMeta::new_readonly(ctx.accounts.system_program.key(), false),
+                AccountMeta::new_readonly(SPL_TOKEN_PROGRAM_ID, false),
+            ],
+            data,
+        };
+        invoke_signed(
+            &ix,
+            &[
+                ctx.accounts.authority.to_account_info(),
+                ctx.accounts.market.to_account_info(),
+                ctx.accounts.collateral_mint.to_account_info(),
+                ctx.accounts.vault.to_account_info(),
+                ctx.accounts.user_collateral.to_account_info(),
+                ctx.accounts.lp_position.to_account_info(),
+                ctx.accounts.system_program.to_account_info(),
+                ctx.accounts.token_program.to_account_info(),
+            ],
+            &[&[AUTHORITY_SEED, &[authority_bump]]],
+        )?;
+
+        let remaining = ctx.accounts.authority.to_account_info().lamports();
+        if remaining > 0 {
+            let refund = system_instruction::transfer(&authority, &ctx.accounts.payer.key(), remaining);
+            invoke_signed(
+                &refund,
+                &[
+                    ctx.accounts.authority.to_account_info(),
+                    ctx.accounts.payer.to_account_info(),
+                    ctx.accounts.system_program.to_account_info(),
+                ],
+                &[&[AUTHORITY_SEED, &[authority_bump]]],
+            )?;
+        }
+
+        emit!(LiquidityDeposited {
+            market: market_key,
+            amount,
+            lp_position,
         });
         Ok(())
     }
@@ -495,6 +641,36 @@ pub struct CreateMarket<'info> {
 }
 
 #[derive(Accounts)]
+pub struct DepositLiquidity<'info> {
+    #[account(mut)]
+    pub payer: Signer<'info>,
+    /// CHECK: Verdict authority PDA — system account, pays the LP position rent.
+    #[account(mut, seeds = [AUTHORITY_SEED], bump)]
+    pub authority: UncheckedAccount<'info>,
+    /// CHECK: pm-AMM market.
+    #[account(mut)]
+    pub market: UncheckedAccount<'info>,
+    #[account(seeds = [SPEC_SEED, market.key().as_ref()], bump = spec.bump)]
+    pub spec: Account<'info, Spec>,
+    /// CHECK: collateral SPL mint (devnet mUSDC).
+    pub collateral_mint: UncheckedAccount<'info>,
+    /// CHECK: pm-AMM vault PDA.
+    #[account(mut)]
+    pub vault: UncheckedAccount<'info>,
+    /// CHECK: the PDA's associated token account for the collateral mint.
+    #[account(mut)]
+    pub user_collateral: UncheckedAccount<'info>,
+    /// CHECK: pm-AMM LP position PDA.
+    #[account(mut)]
+    pub lp_position: UncheckedAccount<'info>,
+    /// CHECK: pm-AMM program.
+    pub pm_amm_program: UncheckedAccount<'info>,
+    pub system_program: Program<'info, System>,
+    /// CHECK: SPL Token program.
+    pub token_program: UncheckedAccount<'info>,
+}
+
+#[derive(Accounts)]
 pub struct PostAttestation<'info> {
     /// CHECK: pm-AMM market, referenced by the spec.
     pub market: UncheckedAccount<'info>,
@@ -633,6 +809,13 @@ pub struct MarketCreated {
 }
 
 #[event]
+pub struct LiquidityDeposited {
+    pub market: Pubkey,
+    pub amount: u64,
+    pub lp_position: Pubkey,
+}
+
+#[event]
 pub struct Attested {
     pub market: Pubkey,
     pub reading: i64,
@@ -707,6 +890,12 @@ pub enum VerdictError {
     WrongTokenProgram,
     #[msg("Wrong rent sysvar")]
     WrongRentSysvar,
+    #[msg("Amount must be at least 0.001 USDC (1000 base units)")]
+    InvalidAmount,
+    #[msg("LP position does not match the pm-AMM PDA")]
+    InvalidLpPosition,
+    #[msg("User collateral must be the PDA's associated token account")]
+    InvalidUserCollateral,
     #[msg("Arithmetic overflow")]
     MathOverflow,
 }

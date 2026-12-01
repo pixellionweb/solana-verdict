@@ -21,6 +21,7 @@ import { createHash } from "node:crypto";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 import {
+  ComputeBudgetProgram,
   Connection,
   Keypair,
   PublicKey,
@@ -30,6 +31,11 @@ import {
   TransactionInstruction,
   sendAndConfirmTransaction,
 } from "@solana/web3.js";
+import {
+  createAssociatedTokenAccountIdempotentInstruction,
+  createTransferInstruction,
+  getAssociatedTokenAddressSync,
+} from "@solana/spl-token";
 
 const require = createRequire(import.meta.url);
 // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -384,6 +390,83 @@ async function main(): Promise<void> {
     const spec = decodeSpec((await fetchData(a.spec))!);
     assert(spec.state === 2, "spec stays Disputed");
     console.log("\nDISPUTE PATH OK (finalize blocked)");
+  } else if (mode === "liquidity") {
+    const a = await createMarket(client, "liquidity");
+    const pdaAta = getAssociatedTokenAddressSync(USDC, a.authority, true);
+    const walletAta = getAssociatedTokenAddressSync(USDC, wallet.publicKey);
+    const amount = 50_000_000n; // 50 mUSDC
+
+    let existing = 0n;
+    try {
+      existing = BigInt((await connection.getTokenAccountBalance(pdaAta)).value.amount);
+    } catch {
+      existing = 0n;
+    }
+    const topUp = amount > existing ? amount - existing : 0n;
+    const bal = await connection.getTokenAccountBalance(walletAta);
+    console.log(
+      `\n[liquidity] wallet mUSDC ${bal.value.uiAmountString}, PDA ATA ${pdaAta.toBase58()} (${existing} already)`
+    );
+    if (BigInt(bal.value.amount) < topUp) {
+      throw new Error("not enough mUSDC on the payer; use the pm-AMM faucet first");
+    }
+
+    const setup = new Transaction().add(
+      createAssociatedTokenAccountIdempotentInstruction(
+        wallet.publicKey,
+        pdaAta,
+        a.authority,
+        USDC
+      )
+    );
+    if (topUp > 0n) {
+      setup.add(createTransferInstruction(walletAta, pdaAta, wallet.publicKey, Number(topUp)));
+    }
+    const setupSig = await sendAndConfirmTransaction(connection, setup, [wallet], {
+      commitment: "confirmed",
+    });
+    console.log(`  funded PDA ATA: ${setupSig}`);
+
+    const lpPosition = pda(
+      [Buffer.from("lp"), a.market.toBuffer(), a.authority.toBuffer()],
+      PM_AMM
+    );
+    const data = Buffer.concat([disc("deposit_liquidity"), u64le(amount)]);
+    const ix = new TransactionInstruction({
+      programId: VERDICT,
+      keys: [
+        { pubkey: wallet.publicKey, isSigner: true, isWritable: true },
+        { pubkey: a.authority, isSigner: false, isWritable: true },
+        { pubkey: a.market, isSigner: false, isWritable: true },
+        { pubkey: a.spec, isSigner: false, isWritable: false },
+        { pubkey: USDC, isSigner: false, isWritable: false },
+        { pubkey: a.vault, isSigner: false, isWritable: true },
+        { pubkey: pdaAta, isSigner: false, isWritable: true },
+        { pubkey: lpPosition, isSigner: false, isWritable: true },
+        { pubkey: PM_AMM, isSigner: false, isWritable: false },
+        { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
+        { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
+      ],
+      data,
+    });
+    console.log("[liquidity] depositing 50 mUSDC via the PDA");
+    const depositSig = await sendAndConfirmTransaction(
+      connection,
+      new Transaction().add(ComputeBudgetProgram.setComputeUnitLimit({ units: 900_000 }), ix),
+      [wallet],
+      { commitment: "confirmed" }
+    );
+    console.log(`  tx ${depositSig}`);
+
+    const m: any = await client.fetchMarket(a.market);
+    const lp: any = await client.fetchLpPosition(a.market, a.authority);
+    const lZero = BigInt(m.lZero?.toString?.() ?? m.lZero ?? 0);
+    const shares = BigInt(lp?.shares?.toString?.() ?? lp?.shares ?? 0);
+    console.log(`  market lZero=${lZero} reserveYes=${m.reserveYes} reserveNo=${m.reserveNo}`);
+    console.log(`  lp shares=${shares}`);
+    assert(lZero > 0n, "market has L0 after the deposit");
+    assert(shares > 0n, "PDA owns LP shares");
+    console.log("\nLIQUIDITY PATH OK");
   } else if (mode === "negative") {
     const a = await createMarket(client, "negative");
     console.log("\n[negative] attestation before resolve_at");
