@@ -1,0 +1,17 @@
+{
+  "v": 1,
+  "market": "C35SH5Shrj6ddA7u4M1ANNVogfNjb52ffqLd3xuf3w6k",
+  "question": "Will SOL-PERP funding be at least 0.01% (dispute demo)?",
+  "source": {
+    "kind": "funding",
+    "url": "https://fapi.binance.com/fapi/v1/premiumIndex?symbol=SOLUSDT",
+    "pick": "lastFundingRate",
+    "scale": 100,
+    "at": "2026-12-02T14:03:12.000Z"
+  },
+  "rule": {
+    "op": "gte",
+    "threshold": 0.01
+  },
+  "disputeSecs": 600
+}

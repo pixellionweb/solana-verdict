@@ -30,3 +30,11 @@ export PATH="$VERDICT_TOOLCHAIN/bin:$VERDICT_TOOLCHAIN/cargo/bin:$VERDICT_TOOLCH
 # Anchor convenience: scripts and `anchor` pick these up without Anchor.toml edits.
 export ANCHOR_PROVIDER_URL="${ANCHOR_PROVIDER_URL:-https://api.devnet.solana.com}"
 export ANCHOR_WALLET="${ANCHOR_WALLET:-$HOME/.config/solana/id.json}"
+
+# Local overrides: SOLANA_RPC_URL, PYTH_API_KEY, ... (never committed).
+if [ -f "$VERDICT_ROOT/.env.local" ]; then
+  set -a
+  # shellcheck disable=SC1091
+  . "$VERDICT_ROOT/.env.local"
+  set +a
+fi

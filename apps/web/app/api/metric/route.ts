@@ -5,6 +5,7 @@ export const runtime = "nodejs";
 const ALLOWED_HOSTS = new Set([
   "fapi.binance.com",
   "hermes.pyth.network",
+  "pyth.dourolabs.app",
   "api.coingecko.com",
 ]);
 
@@ -24,7 +25,11 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
-    const res = await fetch(url, { cache: "no-store" });
+    const pyth = parsed.hostname.includes("pyth");
+    const apiKey = process.env.PYTH_API_KEY;
+    const headers =
+      pyth && apiKey ? { authorization: `Bearer ${apiKey}` } : undefined;
+    const res = await fetch(url, { cache: "no-store", headers });
     const bytes = Buffer.from(await res.arrayBuffer());
     return NextResponse.json({
       ok: res.ok,

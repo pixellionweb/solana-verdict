@@ -16,7 +16,11 @@ export const pythAdapter: MetricAdapter = {
     if (!feed) throw new Error("pyth adapter requires source.pick = feed id");
     const url = `${base}/v2/updates/price/latest?ids[]=${feed}&parsed=true`;
 
-    const { raw, json, fetchedAt } = await fetchRawJson(url);
+    // Pyth Core (Aug 2026) requires an API key from https://pythdata.app:
+    // "Authorization: Bearer <key>". Without it Hermes returns 401.
+    const apiKey = process.env.PYTH_API_KEY;
+    const headers = apiKey ? { authorization: `Bearer ${apiKey}` } : undefined;
+    const { raw, json, fetchedAt } = await fetchRawJson(url, headers);
     const parsed = (json as { parsed?: Array<{ price?: { price?: string; expo?: number } }> }).parsed;
     const entry = parsed?.[0]?.price;
     if (!entry) throw new Error("pyth: no parsed price in response");

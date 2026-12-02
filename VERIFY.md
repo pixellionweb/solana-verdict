@@ -69,6 +69,26 @@ Any single check can fail independently — that is the point.
 - The Attestation account stores `reading`, `outcome`, `evidence_hash`,
   `posted_at` and `signer`.
 
+## Dispute path
+
+A second devnet market proves the challenge window:
+
+| | |
+|---|---|
+| Market | `C35SH5Shrj6ddA7u4M1ANNVogfNjb52ffqLd3xuf3w6k` |
+| Spec | [`specs/dispute-demo.json`](specs/dispute-demo.json) |
+| Attestation | [`1Z9vYWHSF9FWTjD4hYVF3MWeQND18ArDowFrxAiPRP1ebehcNJXiYVrKjYNrTQFXNyjdDkedZEbnEdZkDaQpbLJ`](https://solscan.io/tx/1Z9vYWHSF9FWTjD4hYVF3MWeQND18ArDowFrxAiPRP1ebehcNJXiYVrKjYNrTQFXNyjdDkedZEbnEdZkDaQpbLJ?cluster=devnet) |
+| Dispute (via the UI, burner) | [`44C2d2cR3V4b…`](https://solscan.io/tx/44C2d2cR3V4b?cluster=devnet) |
+| State | `Disputed` (2); `finalize` is rejected by the program and hidden in the UI |
+
+The evidence for the disputed attestation also re-verifies:
+
+```bash
+pnpm verify specs/dispute-demo.json \
+  evidence/d73bef8b7f7ce7571ef0c5687f7566a761eb2409aca41311efccaf99af8fdb61.json \
+  evidence/d73bef8b7f7ce7571ef0c5687f7566a761eb2409aca41311efccaf99af8fdb61.attestation.json
+```
+
 ## More evidence
 
 - `docs/cpi-accounts.md` — the CPI account map and the E0.4 spike signatures.

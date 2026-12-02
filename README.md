@@ -56,6 +56,8 @@ The verifier recomputes `sha256(JCS(spec))`, hashes the raw API response, re-app
 | Market page | Resolved by code |
 |---|---|
 | ![Market](docs/screenshots/market.png) | ![Resolved](docs/screenshots/resolved.png) |
+| **Create a market** | **Disputed** |
+| ![Create](docs/screenshots/create.png) | ![Disputed](docs/screenshots/disputed.png) |
 
 The demo runs on devnet: a visitor gets a burner wallet funded by
 `/api/sponsor` + the pm-AMM faucet, trades through the pm-AMM SDK, and can

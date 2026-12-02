@@ -187,6 +187,7 @@ solana-test-validator \
 | `could not create link … .rustup/toolchains/…` | `cargo-build-sbf` пишет в `RUSTUP_HOME` | `source scripts/env.sh` (локальный `RUSTUP_HOME`) |
 | `gossip_addr bind_to port 8000: Address already in use` | порт 8000 занят чужим процессом | `solana-test-validator --gossip-port 18000 --rpc-port 18899 --faucet-port 19900 --dynamic-port-range 18000-18100` |
 | `anchor init` падает на `cargo metadata` (rustup 1.89) | шаблон Anchor 1.2.2 пинит Rust 1.89 | не использовать `anchor init`; проект уже есть, сборка идёт на Rust 1.95 |
+| new file in `public/specs` отдаёт 404 | `next start` кэширует список public-файлов на старте | перезапустить web-сервер после добавления спеки |
 | `exceeded CUs meter` на `deposit_liquidity` | pm-AMM DepositLiquidity ~365k CU | `ComputeBudgetProgram.setComputeUnitLimit({ units: 900_000 })` |
 | `error[E0433]: cannot find rent in sysvar` | в Anchor 1.x/solana-program 3.x нет модуля `sysvar::rent` | использовать константу `SysvarRent111111111111111111111111111111111` |
 
@@ -231,3 +232,63 @@ ANCHOR_WALLET="$HOME/.config/solana/id.json" pnpm --filter @verdict/web start -p
 `/api/sponsor` даёт 0.15 SOL → фаусет pm-AMM даёт 1000 mUSDC → он торгует на
 засеянных рынках. Серверный ключ используется только для sponsor-перевода;
 приватный ключ никогда не попадает в браузер. Это devnet-only механизм.
+
+## 11. Файлы окружения и RPC-провайдеры
+
+Два разных файла, оба в `.gitignore`:
+
+| Файл | Кто читает |
+|---|---|
+| `apps/web/.env.local` | Next.js: серверные API-роуты, а `NEXT_PUBLIC_*` вшиваются в клиентский бандл при сборке |
+| `.env.local` (корень репозитория) | `scripts/env.sh` → keeper и все `pnpm exec tsx`-скрипты |
+
+### OrbitFlare
+
+Формат endpoint: `https://<region>.rpc.orbitflare.com?api_key=<LICENSE_KEY>`
+(регион и ключ — в Dashboard → Licenses). Альтернатива — заголовок
+`x-api-key: <LICENSE_KEY>`.
+
+```bash
+# apps/web/.env.local — серверная часть (API routes)
+SOLANA_RPC_URL=https://fra.rpc.orbitflare.com?api_key=YOUR_KEY
+
+# apps/web/.env.local — браузер
+NEXT_PUBLIC_SOLANA_RPC_URL=https://fra.rpc.orbitflare.com?api_key=YOUR_KEY
+NEXT_PUBLIC_VERDICT_PROGRAM_ID=9c8wiNWDMW6QQeq5W2JBroWwy2TtpnVdCo8iJ8ZQzszJ
+```
+
+> ⚠️ `NEXT_PUBLIC_*` попадает в бандл и виден любому в DevTools. Для публичного
+> деплоя надёжнее оставить браузер на публичном RPC, а ключевой OrbitFlare URL
+> держать только в `SOLANA_RPC_URL` (сервер). После изменения `NEXT_PUBLIC_*`
+> нужна пересборка: `pnpm --filter @verdict/web build`.
+
+```bash
+# .env.local в корне — keeper и скрипты
+SOLANA_RPC_URL=https://fra.rpc.orbitflare.com?api_key=YOUR_KEY
+PYTH_API_KEY=YOUR_PYTH_KEY
+```
+
+`scripts/env.sh` подхватывает корневой `.env.local` автоматически.
+
+### Pyth Hermes
+
+С Pyth Core (август 2026) Hermes требует ключ: `Authorization: Bearer <key>`.
+Ключ выдаётся в [Pyth Terminal](https://pythdata.app) (есть бесплатный trial).
+Укажите `PYTH_API_KEY` в `apps/web/.env.local` (для `/api/metric`) и в корневом
+`.env.local` (для keeper). В спеке используйте URL
+`https://pyth.dourolabs.app/hermes` — адаптер добавит `/v2/...`.
+
+### Vercel
+
+Vercel не читает `.env.local`; переменные задаются в
+**Project → Settings → Environment Variables**:
+
+| Переменная | Значение |
+|---|---|
+| `SPONSOR_SECRET` | JSON-массив keypair'а спонсора (содержимое `id.json`), **secret** |
+| `SOLANA_RPC_URL` | ключевой OrbitFlare URL (сервер) |
+| `NEXT_PUBLIC_SOLANA_RPC_URL` | публичный devnet RPC (или прокси) |
+| `NEXT_PUBLIC_VERDICT_PROGRAM_ID` | `9c8wiNWDMW6QQeq5W2JBroWwy2TtpnVdCo8iJ8ZQzszJ` |
+| `PYTH_API_KEY` | если используются pyth-рынки |
+
+Секреты с префиксом `NEXT_PUBLIC_` не задавать.

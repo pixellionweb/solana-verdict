@@ -6,8 +6,11 @@ export interface RawJson {
 }
 
 /** Fetch and keep the exact bytes — they are what gets hashed as evidence. */
-export async function fetchRawJson(url: string): Promise<RawJson> {
-  const res = await fetch(url, { redirect: "follow" });
+export async function fetchRawJson(
+  url: string,
+  headers?: Record<string, string>
+): Promise<RawJson> {
+  const res = await fetch(url, { redirect: "follow", headers });
   if (!res.ok) throw new Error(`source ${url} returned HTTP ${res.status}`);
   const buf = new Uint8Array(await res.arrayBuffer());
   const text = new TextDecoder().decode(buf);

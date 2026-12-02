@@ -153,11 +153,14 @@ devnet прошла (`4YgPc…`), create-флоу burner'а проверен (`2
 
 ### P4. Споры и полировка
 
-**Статус P4 (02.12.2026):** E4.1 e2e спора проходил локально (`dispute` режим);
-E4.2 — три рынка на devnet с ликвидностью (`D7RxaG…`, `E79Fky…`, `HqSd4G…`);
-демо-рынок разрешён keeper'ом на devnet (attest `2r3pK…`, finalize `362hN…`),
-CLI `verify` даёт OK. E4.3 — README и `VERIFY.md` готовы. E4.4 — программа на
-devnet есть; публичный web-деплой (Vercel) — следующий шаг.
+**Статус P4 (02.12.2026):** E4.1 — e2e спора локально **и** UI-спор на devnet:
+рынок `C35S…w6k`, keeper аттестовал (`1Z9vY…`), burner нажал «Dispute» в UI
+(`44C2d…`), on-chain `state = Disputed`, кнопка finalize исчезла — программа
+блокирует. E4.2 — три рынка на devnet с ликвидностью (`D7RxaG…`, `E79Fky…`,
+`HqSd4G…`); демо-рынок разрешён keeper'ом (attest `2r3pK…`, finalize `362hN…`),
+CLI `verify` даёт OK для обоих доказательств. E4.3 — README и `VERIFY.md`
+готовы. E4.4 — программа на devnet есть; публичный web-деплой (Vercel) —
+следующий шаг.
 
 
 

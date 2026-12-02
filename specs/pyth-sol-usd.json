@@ -4,7 +4,7 @@
   "question": "Will SOL trade above $200 on 2026-12-08?",
   "source": {
     "kind": "pyth",
-    "url": "https://hermes.pyth.network",
+    "url": "https://pyth.dourolabs.app/hermes",
     "pick": "ef0d8b6fda2ceba41da15d4095d1da392a0d2f8ed0c6c7bc0f4cfac8c280b56d",
     "scale": 1,
     "at": "2026-12-08T00:00:00Z"

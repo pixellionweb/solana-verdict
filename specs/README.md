@@ -13,9 +13,11 @@ Rules:
   micro-units (value × 1e6);
 - `disputeSecs` is the challenge window after the attestation.
 
-`pyth` currently needs a Hermes API key (`PYTH_HERMES_API_KEY`), because the
-public endpoint started returning 401; `funding` (Binance) and `http-json` work
-without credentials. The `pyth` sample is kept as the integration target.
+`pyth` needs a Pyth API key: since the Pyth Core upgrade (Aug 2026) Hermes
+requires `Authorization: Bearer <key>`. Create one at https://pythdata.app and
+set `PYTH_API_KEY` in `.env.local`; use `https://pyth.dourolabs.app/hermes` as
+the source URL (the adapter appends `/v2/...`). `funding` (Binance) and
+`http-json` work without credentials.
 
 The keeper writes raw upstream responses to `evidence/<sha256>.json` and the
 signed payload to `evidence/<sha256>.attestation.json`; anyone can check them
