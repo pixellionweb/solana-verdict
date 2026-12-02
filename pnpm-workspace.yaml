@@ -2,3 +2,10 @@ packages:
   - "packages/*"
   - "keeper"
   - "apps/*"
+
+# Dependency postinstall scripts are not needed for this project: bigint-buffer
+# falls back to pure JS, bufferutil/utf-8-validate are optional, and Next uses
+# SWC. pnpm 11 otherwise fails the install in CI (ERR_PNPM_IGNORED_BUILDS).
+ignoreScripts: true
+# Never fail the install because an unneeded dependency script was skipped.
+strictDepBuilds: false
