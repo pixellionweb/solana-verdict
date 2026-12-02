@@ -31,6 +31,19 @@ export async function GET() {
   const sponsorSecret = Boolean(process.env.SPONSOR_SECRET);
   const anchorWalletFile = Boolean(process.env.ANCHOR_WALLET);
 
+  // Lengths only, never values: tells an operator whether Vercel actually
+  // injected each variable into this deployment.
+  const relevant = [
+    "SOLANA_RPC_URL",
+    "SPONSOR_SECRET",
+    "PYTH_API_KEY",
+    "NEXT_PUBLIC_SOLANA_RPC_URL",
+    "NEXT_PUBLIC_VERDICT_PROGRAM_ID",
+  ];
+  const envLengths = Object.fromEntries(
+    relevant.map((key) => [key, process.env[key] ? process.env[key]!.length : 0])
+  );
+
   return NextResponse.json({
     ok: genesis !== null,
     rpcHost,
@@ -46,5 +59,6 @@ export async function GET() {
     anchorWalletFile,
     sponsorConfigured: sponsorSecret || anchorWalletFile,
     verdictProgram: process.env.NEXT_PUBLIC_VERDICT_PROGRAM_ID ?? null,
+    envLengths,
   });
 }
