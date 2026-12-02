@@ -66,6 +66,7 @@ const ATTESTATION_DISC = createHash("sha256")
 
 let connection: Connection;
 let wallet: Keypair;
+const warnedUnknown = new Set<string>();
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const now = () => Math.floor(Date.now() / 1000);
@@ -291,7 +292,12 @@ async function tick(): Promise<void> {
     // we do not own the rule for.
     const spec = registry.get(specAccount.specHash);
     if (!spec) {
-      if (specAccount.state === 0 && chainNow >= specAccount.resolveAt) {
+      if (
+        specAccount.state === 0 &&
+        chainNow >= specAccount.resolveAt &&
+        !warnedUnknown.has(specAccount.specHash)
+      ) {
+        warnedUnknown.add(specAccount.specHash);
         console.log(
           `[keeper] no spec file for ${specAccount.specHash.slice(0, 8)}… ` +
             `(market ${specAccount.market.toBase58()})`

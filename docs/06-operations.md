@@ -214,3 +214,20 @@ pnpm verify specs/<spec>.json evidence/<hash>.json evidence/<hash>.attestation.j
 ```
 
 `pyth` требует `PYTH_HERMES_API_KEY` (публичный Hermes отдаёт 401).
+
+## 10. Web UI
+
+```bash
+source scripts/env.sh
+pnpm --filter @verdict/web dev        # dev server
+pnpm --filter @verdict/web build      # production build
+ANCHOR_WALLET="$HOME/.config/solana/id.json" pnpm --filter @verdict/web start -p 3100
+```
+
+Переменные: `NEXT_PUBLIC_SOLANA_RPC_URL`, `NEXT_PUBLIC_VERDICT_PROGRAM_ID`,
+`ANCHOR_WALLET` (серверный кошелёк для `/api/sponsor`), `VERDICT_EVIDENCE_DIR`.
+
+Демо-флоу: посетитель открывает сайт → burner создаётся в localStorage →
+`/api/sponsor` даёт 0.15 SOL → фаусет pm-AMM даёт 1000 mUSDC → он торгует на
+засеянных рынках. Серверный ключ используется только для sponsor-перевода;
+приватный ключ никогда не попадает в браузер. Это devnet-only механизм.

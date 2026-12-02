@@ -74,7 +74,7 @@ for the exact pre-work / hackathon split.
 | Environment + CPI spike | **done on devnet** (pre-hackathon) |
 | Program (5 instructions) | create/attest/dispute/finalize + bonds + **liquidity deposit**, deployed on devnet |
 | Keeper + adapters | **core + keeper loop done** (JCS, specs, adapters, signed attestations, verify CLI); pyth needs a Hermes key |
-| Web UI | planned (hackathon) |
+| Web UI | **done**: burner wallet, market list, trade, create wizard, resolution panel |
 | Demo + submission | planned (hackathon) |
 
 The product program is deployed on devnet:
@@ -88,6 +88,9 @@ from that PDA.
 End-to-end test (local validator with cloned devnet pm-AMM, or devnet):
 
 ```bash
+pnpm --filter @verdict/web build       # Next.js UI (apps/web)
+pnpm --filter @verdict/web dev         # http://localhost:3000
+
 pnpm exec tsx scripts/e2e.ts happy     # create → attest → finalize
 pnpm exec tsx scripts/e2e.ts dispute   # dispute blocks finalize
 pnpm exec tsx scripts/e2e.ts negative  # early/double attest, early finalize

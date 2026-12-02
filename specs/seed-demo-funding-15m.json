@@ -1,0 +1,17 @@
+{
+  "v": 1,
+  "market": "HqSd4GGuwBnRKiKTjhewAgvWUsSt852G4XNXzKmLXXg6",
+  "question": "Will SOL-PERP funding be at least 0.01% at expiry?",
+  "source": {
+    "kind": "funding",
+    "url": "https://fapi.binance.com/fapi/v1/premiumIndex?symbol=SOLUSDT",
+    "pick": "lastFundingRate",
+    "scale": 100,
+    "at": "2026-12-02T13:47:17.000Z"
+  },
+  "rule": {
+    "op": "gte",
+    "threshold": 0.01
+  },
+  "disputeSecs": 120
+}
