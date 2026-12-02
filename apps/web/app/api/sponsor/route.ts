@@ -37,9 +37,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: true, skipped: "rate-limited" });
     }
 
-    const payer = Keypair.fromSecretKey(
-      Uint8Array.from(JSON.parse(readFileSync(WALLET_PATH, "utf8")))
-    );
+    // Vercel has no wallet file: the secret can be provided as JSON.
+    const walletJson = process.env.SPONSOR_SECRET ?? readFileSync(WALLET_PATH, "utf8");
+    const payer = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(walletJson)));
     const connection = new Connection(RPC, "confirmed");
 
     const payerBalance = await connection.getBalance(payer.publicKey);

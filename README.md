@@ -49,6 +49,19 @@ The verifier recomputes `sha256(JCS(spec))`, hashes the raw API response, re-app
 
 ---
 
+## UI
+
+![Verdict market list](docs/screenshots/home.png)
+
+| Market page | Resolved by code |
+|---|---|
+| ![Market](docs/screenshots/market.png) | ![Resolved](docs/screenshots/resolved.png) |
+
+The demo runs on devnet: a visitor gets a burner wallet funded by
+`/api/sponsor` + the pm-AMM faucet, trades through the pm-AMM SDK, and can
+create a market from three templates. [`VERIFY.md`](VERIFY.md) walks through
+re-checking a live resolution with one command.
+
 ## Repository layout
 
 ```
@@ -131,6 +144,7 @@ Requires Solana CLI and Anchor — see [`docs/06-operations.md`](docs/06-operati
 | [Operations](docs/06-operations.md) | toolchain, devnet, faucets, conventions |
 | [Reuse plan](docs/07-reuse-plan.md) | same core for Agent Arena and Gnome Tavern |
 | [Decisions](docs/08-decisions.md) | ADR log |
+| [Verify](VERIFY.md) | one-command proof of a live devnet resolution |
 | [Hackathon scope](docs/hackathon-scope.md) | pre-work vs. work built during the hackathon |
 
 ## Built for
