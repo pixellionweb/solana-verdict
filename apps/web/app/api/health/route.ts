@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { Connection } from "@solana/web3.js";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 const DEVNET_GENESIS = "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG";
 const MAINNET_GENESIS = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d";

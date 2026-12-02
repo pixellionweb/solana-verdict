@@ -13,6 +13,7 @@ import { homedir } from "node:os";
 import { resolve } from "node:path";
 
 export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
 
 const RPC = process.env.SOLANA_RPC_URL ?? "https://api.devnet.solana.com";
 const WALLET_PATH =
