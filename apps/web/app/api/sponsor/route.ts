@@ -8,7 +8,7 @@ import {
   Transaction,
   sendAndConfirmTransaction,
 } from "@solana/web3.js";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { resolve } from "node:path";
 
@@ -38,8 +38,34 @@ export async function POST(req: Request) {
     }
 
     // Vercel has no wallet file: the secret can be provided as JSON.
-    const walletJson = process.env.SPONSOR_SECRET ?? readFileSync(WALLET_PATH, "utf8");
-    const payer = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(walletJson)));
+    let walletJson: string;
+    if (process.env.SPONSOR_SECRET) {
+      walletJson = process.env.SPONSOR_SECRET.trim();
+    } else if (existsSync(WALLET_PATH)) {
+      walletJson = readFileSync(WALLET_PATH, "utf8");
+    } else {
+      return NextResponse.json(
+        {
+          ok: false,
+          error:
+            "SPONSOR_SECRET is not configured on this deployment. Add it in Vercel → Project → Settings → Environment Variables (Production), then redeploy.",
+        },
+        { status: 503 }
+      );
+    }
+
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(walletJson);
+      // Tolerate an accidentally double-encoded value (a JSON string of JSON).
+      if (typeof parsed === "string") parsed = JSON.parse(parsed);
+    } catch {
+      return NextResponse.json(
+        { ok: false, error: "SPONSOR_SECRET is not a valid JSON keypair array" },
+        { status: 500 }
+      );
+    }
+    const payer = Keypair.fromSecretKey(Uint8Array.from(parsed as number[]));
     const connection = new Connection(RPC, "confirmed");
 
     const payerBalance = await connection.getBalance(payer.publicKey);

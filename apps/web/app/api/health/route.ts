@@ -1,0 +1,49 @@
+import { NextResponse } from "next/server";
+import { Connection } from "@solana/web3.js";
+
+export const runtime = "nodejs";
+
+const DEVNET_GENESIS = "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG";
+const MAINNET_GENESIS = "5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d";
+
+/**
+ * Deployment diagnostics: never returns secrets, only whether they exist and
+ * which cluster the server RPC points at. Useful right after a Vercel deploy.
+ */
+export async function GET() {
+  const rpc = process.env.SOLANA_RPC_URL ?? "https://api.devnet.solana.com";
+  let genesis: string | null = null;
+  try {
+    const connection = new Connection(rpc, "confirmed");
+    genesis = await connection.getGenesisHash();
+  } catch {
+    genesis = null;
+  }
+
+  let rpcHost = "invalid";
+  try {
+    rpcHost = new URL(rpc).hostname;
+  } catch {
+    // keep "invalid"
+  }
+
+  const sponsorSecret = Boolean(process.env.SPONSOR_SECRET);
+  const anchorWalletFile = Boolean(process.env.ANCHOR_WALLET);
+
+  return NextResponse.json({
+    ok: genesis !== null,
+    rpcHost,
+    cluster:
+      genesis === DEVNET_GENESIS
+        ? "devnet"
+        : genesis === MAINNET_GENESIS
+          ? "mainnet"
+          : genesis
+            ? "unknown"
+            : "unreachable",
+    sponsorSecret,
+    anchorWalletFile,
+    sponsorConfigured: sponsorSecret || anchorWalletFile,
+    verdictProgram: process.env.NEXT_PUBLIC_VERDICT_PROGRAM_ID ?? null,
+  });
+}
