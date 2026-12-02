@@ -60,5 +60,9 @@ export async function GET() {
     sponsorConfigured: sponsorSecret || anchorWalletFile,
     verdictProgram: process.env.NEXT_PUBLIC_VERDICT_PROGRAM_ID ?? null,
     envLengths,
+    vercelEnv: process.env.VERCEL_ENV ?? null,
+    envKeys: Object.keys(process.env)
+      .filter((key) => /SOLANA|SPONSOR|PYTH|NEXT_PUBLIC|VERCEL_ENV/.test(key))
+      .sort(),
   });
 }
