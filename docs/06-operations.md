@@ -244,16 +244,26 @@ ANCHOR_WALLET="$HOME/.config/solana/id.json" pnpm --filter @verdict/web start -p
 
 ### OrbitFlare
 
-Формат endpoint: `https://<region>.rpc.orbitflare.com?api_key=<LICENSE_KEY>`
-(регион и ключ — в Dashboard → Licenses). Альтернатива — заголовок
-`x-api-key: <LICENSE_KEY>`.
+Для **devnet** у OrbitFlare отдельный endpoint:
+
+```
+https://devnet.rpc.orbitflare.com?api_key=<LICENSE_KEY>
+```
+
+(его genesis — `EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG`). Региональные
+хосты `fra/ams/ny/...rpc.orbitflare.com` — это **mainnet**
+(`5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d`) и для devnet-проекта не
+подходят; часть регионов может не входить в лицензию (`-32404`). Ключ должен
+быть в режиме **API Key Only** (Dashboard → Licenses → Authentication Mode) —
+IP Whitelist не годится для ноутбука/Vercel. Альтернатива передаче ключа —
+заголовок `x-api-key`.
 
 ```bash
 # apps/web/.env.local — серверная часть (API routes)
-SOLANA_RPC_URL=https://fra.rpc.orbitflare.com?api_key=YOUR_KEY
+SOLANA_RPC_URL=https://devnet.rpc.orbitflare.com?api_key=YOUR_KEY
 
-# apps/web/.env.local — браузер
-NEXT_PUBLIC_SOLANA_RPC_URL=https://fra.rpc.orbitflare.com?api_key=YOUR_KEY
+# apps/web/.env.local — браузер (ключ сюда не ставим: NEXT_PUBLIC виден всем)
+NEXT_PUBLIC_SOLANA_RPC_URL=https://api.devnet.solana.com
 NEXT_PUBLIC_VERDICT_PROGRAM_ID=9c8wiNWDMW6QQeq5W2JBroWwy2TtpnVdCo8iJ8ZQzszJ
 ```
 
@@ -273,7 +283,9 @@ PYTH_API_KEY=YOUR_PYTH_KEY
 ### Pyth Hermes
 
 С Pyth Core (август 2026) Hermes требует ключ: `Authorization: Bearer <key>`.
-Ключ выдаётся в [Pyth Terminal](https://pythdata.app) (есть бесплатный trial).
+Ключ выдаётся в [Pyth Terminal](https://pythdata.app) (есть бесплатный trial;
+trial-тариф может отвечать `429`, это лимит, а не неверный ключ). Проверка:
+`pnpm exec tsx scripts/pyth-smoke.ts`.
 Укажите `PYTH_API_KEY` в `apps/web/.env.local` (для `/api/metric`) и в корневом
 `.env.local` (для keeper). В спеке используйте URL
 `https://pyth.dourolabs.app/hermes` — адаптер добавит `/v2/...`.
@@ -286,7 +298,7 @@ Vercel не читает `.env.local`; переменные задаются в
 | Переменная | Значение |
 |---|---|
 | `SPONSOR_SECRET` | JSON-массив keypair'а спонсора (содержимое `id.json`), **secret** |
-| `SOLANA_RPC_URL` | ключевой OrbitFlare URL (сервер) |
+| `SOLANA_RPC_URL` | `https://devnet.rpc.orbitflare.com?api_key=...` (devnet; mainnet-регионы не подходят) |
 | `NEXT_PUBLIC_SOLANA_RPC_URL` | публичный devnet RPC (или прокси) |
 | `NEXT_PUBLIC_VERDICT_PROGRAM_ID` | `9c8wiNWDMW6QQeq5W2JBroWwy2TtpnVdCo8iJ8ZQzszJ` |
 | `PYTH_API_KEY` | если используются pyth-рынки |
