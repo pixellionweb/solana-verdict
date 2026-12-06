@@ -2,6 +2,8 @@
 
 **Verifiable resolution for prediction markets on Solana.**
 
+**Live demo:** <https://solana-verdict.vercel.app> · **Verify a resolution:** [`VERIFY.md`](VERIFY.md)
+
 Prediction markets on [pm-AMM](https://predict-pm-amm.dev/) are resolved by a single key. Verdict replaces that key with a program: a market is created so that `market.authority` is a PDA, and the PDA only signs a resolution that matches a published, machine-checkable spec — after an attestation, an evidence hash and a dispute window.
 
 > Today anyone who holds the resolution key decides who gets paid. After Verdict, the market decides.
@@ -42,10 +44,10 @@ create_market ──CPI──▶ pm-AMM.initialize_market(authority = Verdict PD
 Anyone can re-verify the outcome:
 
 ```bash
-verdict verify ./specs/funding-sol.json ./evidence/<hash>.bin ./attestation.json
+pnpm verify ./specs/<spec>.json ./evidence/<hash>.json ./evidence/<hash>.attestation.json
 ```
 
-The verifier recomputes `sha256(JCS(spec))`, hashes the raw API response, re-applies the rule and checks the resolver signature. Four independent checks, four ways to fail.
+The verifier recomputes `sha256(JCS(spec))`, hashes the raw API response, re-applies the rule and checks the resolver signature. Five independent checks, five ways to fail.
 
 ---
 
@@ -77,24 +79,24 @@ scripts/              devnet helpers and e2e
 
 ## Status
 
-**Pre-hackathon baseline: the thesis is proven on devnet, the product is being
-built during the hackathon (Dec 1–8).** The riskiest assumption — a pm-AMM
-market whose `authority` is a program PDA — is validated end to end before any
-product work starts. See [`docs/hackathon-scope.md`](docs/hackathon-scope.md)
-for the exact pre-work / hackathon split.
+**Built during the December 2026 hackathon; live on devnet and on Vercel.**
+The riskiest assumption — a pm-AMM market whose `authority` is a program PDA —
+was validated first and grew into the product program, keeper and UI. See
+[`docs/hackathon-scope.md`](docs/hackathon-scope.md) for the pre-work /
+hackathon split.
 
 | Milestone | State |
 |---|---|
 | Research and concept | done (pre-hackathon) |
 | Environment + CPI spike | **done on devnet** (pre-hackathon) |
 | Program (5 instructions) | create/attest/dispute/finalize + bonds + **liquidity deposit**, deployed on devnet |
-| Keeper + adapters | **core + keeper loop done** (JCS, specs, adapters, signed attestations, verify CLI); pyth needs a Hermes key |
+| Keeper + adapters | **done** (JCS, specs, adapters, signed attestations, verify CLI); pyth uses `PYTH_API_KEY` |
 | Web UI | **done**: burner wallet, market list, trade, create wizard, resolution panel |
-| Demo + submission | planned (hackathon) |
+| Demo + submission | **live on Vercel**; demo video and submission form in progress |
 
 The product program is deployed on devnet:
 [`9c8wiNWDMW6QQeq5W2JBroWwy2TtpnVdCo8iJ8ZQzszJ`](https://solscan.io/account/9c8wiNWDMW6QQeq5W2JBroWwy2TtpnVdCo8iJ8ZQzszJ?cluster=devnet)
-(214 416 bytes, [deploy tx](https://solscan.io/tx/3KZZHDNQaKvuqrEEs51Tdf2829YqA85bP6PsNhNedoBtjJ32krnGXiebmebgWjqUXdU8s1e7jyGKLreEJ61DmUuM?cluster=devnet)).
+(232 360 bytes, [last upgrade tx](https://solscan.io/tx/5LZaR8gnABsbcMZrkEYbPzE8BsJFLDMTPTDH8MoBoCyZSri6xVEQyqPpE5QkosMHabczoYp35wZvouVQfjrfVYpd?cluster=devnet)).
 The CPI spike it grew out of (same program id, previous bytecode) is proven by
 [market creation](https://solscan.io/tx/2KyWrDH9FMtoaAsnAnebp5LJquPdczc9okz6U2R8jEdNAdBrfGfMsfqoiUR2Qx2X58Dujssk5hTfMYnAt1oXS8EP?cluster=devnet)
 with `authority = PDA` and [resolution](https://solscan.io/tx/Gyv8KWVqFvsZG8cPJKWemnNGGurXd9tVEPFnJSCzCoAYtVsw7dNW8u7JZ4rZfTFrVFwm7PHLmusTNU3nTFXzGe9?cluster=devnet)
@@ -148,6 +150,8 @@ Requires Solana CLI and Anchor — see [`docs/06-operations.md`](docs/06-operati
 | [Decisions](docs/08-decisions.md) | ADR log |
 | [Verify](VERIFY.md) | one-command proof of a live devnet resolution |
 | [Hackathon scope](docs/hackathon-scope.md) | pre-work vs. work built during the hackathon |
+| [Demo script](docs/demo-script.md) | shot list, clicks and English voice-over for the ≤3 min video |
+| [Submission](docs/submission.md) | form copy, links and pre-submit checklist |
 
 ## Built for
 

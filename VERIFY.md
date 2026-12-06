@@ -78,7 +78,7 @@ A second devnet market proves the challenge window:
 | Market | `C35SH5Shrj6ddA7u4M1ANNVogfNjb52ffqLd3xuf3w6k` |
 | Spec | [`specs/dispute-demo.json`](specs/dispute-demo.json) |
 | Attestation | [`1Z9vYWHSF9FWTjD4hYVF3MWeQND18ArDowFrxAiPRP1ebehcNJXiYVrKjYNrTQFXNyjdDkedZEbnEdZkDaQpbLJ`](https://solscan.io/tx/1Z9vYWHSF9FWTjD4hYVF3MWeQND18ArDowFrxAiPRP1ebehcNJXiYVrKjYNrTQFXNyjdDkedZEbnEdZkDaQpbLJ?cluster=devnet) |
-| Dispute (via the UI, burner) | [`44C2d2cR3V4b…`](https://solscan.io/tx/44C2d2cR3V4b?cluster=devnet) |
+| Dispute (via the UI, burner) | [`44C2d2cR3V4b6…`](https://solscan.io/tx/44C2d2cR3V4b6Eq7vAxmYwaVv1ZoaXzrWiG1t4MWf8ti7vtBguZKH5mrTWDuWW2TnGEucoEiofbizs9EpDCZCB7s?cluster=devnet) |
 | State | `Disputed` (2); `finalize` is rejected by the program and hidden in the UI |
 
 The evidence for the disputed attestation also re-verifies:
