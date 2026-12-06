@@ -100,17 +100,38 @@ export function BurnerProvider({ children }: { children: ReactNode }) {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ address }),
       }).catch(() => null);
-      const res = await fetch(FAUCET_URL, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ wallet: address }),
-      });
-      const json = (await res.json().catch(() => ({}))) as { error?: string; amount?: number };
-      setStatus(
-        res.ok
-          ? `Funded with ${json.amount ?? 1000} mUSDC`
-          : json.error ?? "Faucet unavailable — try again in a minute"
-      );
+      let statusText = "Faucet unavailable — try again in a minute";
+      try {
+        const res = await fetch(FAUCET_URL, {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ wallet: address }),
+        });
+        const json = (await res.json().catch(() => ({}))) as { error?: string; amount?: number };
+        if (res.ok) {
+          statusText = `Funded with ${json.amount ?? 1000} mUSDC`;
+        } else {
+          throw new Error(json.error ?? "external faucet failed");
+        }
+      } catch {
+        // The pm-AMM faucet has a daily cap. Fall back to the sponsor's mUSDC.
+        try {
+          const res = await fetch("/api/faucet", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ wallet: address }),
+          });
+          const json = (await res.json().catch(() => ({}))) as { error?: string; amount?: number; skipped?: boolean };
+          statusText = res.ok
+            ? json.skipped
+              ? "mUSDC already funded"
+              : `Funded with ${json.amount ?? 100} mUSDC`
+            : json.error ?? "Faucet unavailable — try again in a minute";
+        } catch (err) {
+          statusText = err instanceof Error ? err.message : "Faucet unavailable";
+        }
+      }
+      setStatus(statusText);
       await new Promise((r) => setTimeout(r, 1500));
       await refresh();
     } catch (err) {
