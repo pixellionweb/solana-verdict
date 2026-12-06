@@ -1,28 +1,38 @@
 import { NextResponse } from "next/server";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 export const runtime = "nodejs";
 
 const EVIDENCE_DIR =
   process.env.VERDICT_EVIDENCE_DIR ?? resolve(process.cwd(), "../../evidence");
+const PUBLIC_EVIDENCE_DIR = resolve(process.cwd(), "public/evidence");
 
 const HASH_RE = /^[0-9a-f]{64}$/;
 
-/** Serve the raw evidence committed by the browser-side resolver. */
+/** Serve the raw evidence or signed attestation JSON committed by resolver/keeper. */
 export async function GET(req: Request) {
-  const hash = new URL(req.url).searchParams.get("hash") ?? "";
+  const params = new URL(req.url).searchParams;
+  const hash = params.get("hash") ?? "";
+  const kind = params.get("kind") === "attestation" ? "attestation" : "evidence";
   if (!HASH_RE.test(hash)) {
     return NextResponse.json({ ok: false, error: "bad hash" }, { status: 400 });
   }
-  try {
-    const bytes = readFileSync(resolve(EVIDENCE_DIR, `${hash}.json`));
-    return new NextResponse(bytes, {
-      headers: { "content-type": "application/octet-stream", "cache-control": "public, max-age=31536000" },
-    });
-  } catch {
-    return NextResponse.json({ ok: false, error: "not found" }, { status: 404 });
+  const filename = kind === "attestation" ? `${hash}.attestation.json` : `${hash}.json`;
+  for (const dir of [EVIDENCE_DIR, PUBLIC_EVIDENCE_DIR]) {
+    const filePath = resolve(dir, filename);
+    if (existsSync(filePath)) {
+      const bytes = readFileSync(filePath);
+      return new NextResponse(bytes, {
+        headers: {
+          "content-type":
+            kind === "attestation" ? "application/json" : "application/octet-stream",
+          "cache-control": "public, max-age=31536000",
+        },
+      });
+    }
   }
+  return NextResponse.json({ ok: false, error: "not found" }, { status: 404 });
 }
 
 /** Persist the evidence + signed payload next to the repo's proofs. */

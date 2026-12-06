@@ -11,8 +11,19 @@ import {
   valueFromEvidence,
 } from "@verdict/core";
 import { PmAmmClient } from "@pm-amm/sdk";
+import { Modal } from "@/components/Modal";
 import { useBurner } from "@/lib/burner";
 import { COLLATERAL_MINT, PM_AMM_PROGRAM_ID, explorerAccount, explorerTx } from "@/lib/constants";
+import { computeMarketMetrics, computeSwapQuote } from "@/lib/pmAmmMath";
+import {
+  categoryMeta,
+  decodeOnchainName,
+  detectMarketCategory,
+  fmtDateUtc,
+  fmtDurationCompact,
+  shortKey,
+  stateClass,
+} from "@/lib/specsClient";
 import {
   decodeSpec,
   disputeIx,
@@ -25,21 +36,7 @@ import {
   type OnchainSpec,
 } from "@/lib/verdict";
 
-const stateClass = (state: number): string =>
-  ["open", "attested", "disputed", "finalized", "void"][state] ?? "open";
-
-const fmtDate = (ts: number): string =>
-  `${new Date(ts * 1000).toLocaleString("en-GB", {
-    dateStyle: "medium",
-    timeStyle: "short",
-    timeZone: "UTC",
-  })} UTC`;
-
-const q64 = (value: any): number => Number(BigInt(value?.toString?.() ?? "0") >> 64n);
 const errMsg = (e: unknown): string => (e instanceof Error ? e.message : String(e));
-
-const onchainName = (name: number[] | undefined): string =>
-  name ? Buffer.from(name).toString("utf8").replace(/\0+$/, "") : "";
 
 export function MarketView({ address }: { address: string }) {
   const { connection, client, publicKey, keypair, send, usdc, sol, busy, fund } = useBurner();
@@ -57,15 +54,20 @@ export function MarketView({ address }: { address: string }) {
   const [error, setError] = useState<string | null>(null);
   const [txSig, setTxSig] = useState<string | null>(null);
   const [amount, setAmount] = useState("10");
-  const [now, setNow] = useState(Math.floor(Date.now() / 1000));
+  const [now, setNow] = useState(0);
   const [actionBusy, setActionBusy] = useState(false);
+  const [copiedHash, setCopiedHash] = useState(false);
+
+  // Evidence Inspector Modal state
+  const [evidenceOpen, setEvidenceOpen] = useState(false);
+  const [evidenceText, setEvidenceText] = useState<string | null>(null);
+  const [evidenceLoading, setEvidenceLoading] = useState(false);
 
   const load = useCallback(async () => {
     let info;
     try {
       info = await connection.getAccountInfo(specPda(marketKey));
     } catch (e) {
-      // Public devnet RPC occasionally rate-limits; the 15s interval retries.
       setError(`RPC error: ${errMsg(e)}`);
       setLoading(false);
       return;
@@ -113,6 +115,7 @@ export function MarketView({ address }: { address: string }) {
   }, [load]);
 
   useEffect(() => {
+    setNow(Math.floor(Date.now() / 1000));
     const id = setInterval(() => setNow(Math.floor(Date.now() / 1000)), 1000);
     return () => clearInterval(id);
   }, []);
@@ -131,6 +134,17 @@ export function MarketView({ address }: { address: string }) {
   );
   const canFinalize = Boolean(spec && spec.state === 1 && windowClosed);
   const canDispute = Boolean(spec && spec.state === 1 && windowOpen && publicKey);
+
+  const metrics = useMemo(() => computeMarketMetrics(market, now), [market, now]);
+  const parsedAmount = Number(amount);
+  const quoteYes = useMemo(
+    () => computeSwapQuote(metrics, parsedAmount, "yes"),
+    [metrics, parsedAmount]
+  );
+  const quoteNo = useMemo(
+    () => computeSwapQuote(metrics, parsedAmount, "no"),
+    [metrics, parsedAmount]
+  );
 
   async function run(action: () => Promise<string | void>, label: string) {
     setError(null);
@@ -235,9 +249,49 @@ export function MarketView({ address }: { address: string }) {
       ]);
     }, "dispute");
 
+  const openEvidenceInspector = async () => {
+    if (!attestation) return;
+    setEvidenceOpen(true);
+    setEvidenceLoading(true);
+    setEvidenceText(null);
+    try {
+      const local = localStorage.getItem(`verdict:evidence:${attestation.evidenceHash}`);
+      if (local) {
+        const decoded = Buffer.from(local, "base64").toString("utf8");
+        try {
+          setEvidenceText(JSON.stringify(JSON.parse(decoded), null, 2));
+        } catch {
+          setEvidenceText(decoded);
+        }
+        return;
+      }
+      const res = await fetch(`/api/evidence?hash=${attestation.evidenceHash}`);
+      if (res.ok) {
+        const txt = await res.text();
+        try {
+          setEvidenceText(JSON.stringify(JSON.parse(txt), null, 2));
+        } catch {
+          setEvidenceText(txt);
+        }
+      } else {
+        setEvidenceText("Evidence file was not persisted on this server yet.");
+      }
+    } finally {
+      setEvidenceLoading(false);
+    }
+  };
+
   if (loading) {
-    return <div className="card" style={{ marginTop: 32 }}>Loading market…</div>;
+    return (
+      <div className="card" style={{ marginTop: 32, padding: 36 }}>
+        <div className="row">
+          <span className="dot pulse" />
+          <span>Loading market state and pm-AMM pool reserves…</span>
+        </div>
+      </div>
+    );
   }
+
   if (!spec || !market) {
     return (
       <div className="card" style={{ marginTop: 32 }}>
@@ -250,152 +304,387 @@ export function MarketView({ address }: { address: string }) {
   }
 
   const question =
-    specJson?.question ?? onchainName(market.name) ?? `Market ${address.slice(0, 6)}`;
+    specJson?.question ?? decodeOnchainName(market.name) ?? `Market ${address.slice(0, 6)}`;
+  const cat = detectMarketCategory(specJson);
+  const meta = categoryMeta(cat);
+  const yesPct = Math.round(metrics.yesProb * 1000) / 10;
+  const noPct = Math.round(metrics.noProb * 1000) / 10;
+
+  const disputeRemaining = attestation
+    ? Math.max(0, attestation.postedAt + spec.disputeSecs - now)
+    : 0;
+  const disputeProgressPct =
+    attestation && spec.disputeSecs > 0
+      ? Math.min(100, Math.max(0, ((now - attestation.postedAt) / spec.disputeSecs) * 100))
+      : 0;
+
+  const step1Done = true;
+  const step2Done = now >= endTs || spec.state > 0;
+  const step3State =
+    spec.state === 2
+      ? "disputed"
+      : spec.state >= 3
+        ? "done"
+        : spec.state === 1
+          ? "current"
+          : step2Done
+            ? "current"
+            : "pending";
+  const step4State = spec.state === 3 ? "done" : spec.state === 2 ? "disputed" : "pending";
+
+  const copySpecHash = async () => {
+    await navigator.clipboard.writeText(spec.specHash).catch(() => null);
+    setCopiedHash(true);
+    setTimeout(() => setCopiedHash(false), 1600);
+  };
 
   return (
     <>
-      <section className="hero" style={{ paddingBottom: 12 }}>
+      <section style={{ paddingTop: 28, paddingBottom: 14 }}>
         <Link href="/" className="small muted">
-          ← Markets
+          ← All Markets
         </Link>
-        <div className="between wrap" style={{ marginTop: 12 }}>
-          <h1 style={{ margin: 0, fontSize: 30 }}>{question}</h1>
-          <span className={`badge badge-${stateClass(spec.state)}`}>
-            {STATE_LABEL[spec.state] ?? "Open"}
-          </span>
+
+        <div className="between wrap" style={{ marginTop: 14, alignItems: "flex-start", gap: 18 }}>
+          <div className="row" style={{ alignItems: "flex-start", gap: 16, maxWidth: 820 }}>
+            <div className="market-icon-badge" style={{ width: 56, height: 56, borderRadius: 16 }}>
+              <img src={meta.icon} alt={meta.label} width={42} height={42} />
+            </div>
+            <div>
+              <div className="row wrap" style={{ gap: 8, marginBottom: 8 }}>
+                <span className="xs" style={{ fontWeight: 700, color: "var(--accent-2)" }}>
+                  {meta.label}
+                </span>
+                <span className="xs muted">·</span>
+                <a
+                  href={explorerAccount(address)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="xs mono muted"
+                >
+                  market {shortKey(address)} ↗
+                </a>
+              </div>
+              <h1 style={{ margin: 0, fontSize: "clamp(24px, 3vw, 34px)", lineHeight: 1.18 }}>
+                {question}
+              </h1>
+              <p className="muted small" style={{ margin: "10px 0 0" }}>
+                {spec.state === 3
+                  ? `Resolved ${market.winningSide === 1 ? "YES" : "NO"} on-chain via PDA CPI`
+                  : tradingOpen
+                    ? `Trading closes ${fmtDateUtc(endTs)} (${fmtDurationCompact(endTs - now)} left)`
+                    : `Trading closed at ${fmtDateUtc(endTs)}`}
+              </p>
+            </div>
+          </div>
+
+          <div className="row">
+            <span className={`badge badge-${stateClass(spec.state)}`} style={{ padding: "7px 14px" }}>
+              {STATE_LABEL[spec.state] ?? "Open"}
+            </span>
+            <Link href={`/verify?market=${address}`} className="btn btn-outline-gradient btn-sm">
+              Verify Proof
+            </Link>
+          </div>
         </div>
-        <p className="muted small" style={{ marginTop: 10 }}>
-          {spec.state === 3
-            ? `Resolved ${market.winningSide === 1 ? "YES" : "NO"} · ` 
-            : tradingOpen
-              ? `Trading closes ${fmtDate(endTs)} · `
-              : `Trading closed · `}
-          <a href={explorerAccount(address)} target="_blank" rel="noreferrer">
-            market {address.slice(0, 4)}…{address.slice(-4)} ↗
-          </a>
-        </p>
+
+        {/* 4-Stage Lifecycle Stepper */}
+        <div className="stepper">
+          <div className={`step-node ${step1Done ? "done" : ""}`}>
+            <span className="step-kicker">01 · Initialized</span>
+            <span className="step-title">Authority = PDA</span>
+          </div>
+          <div className={`step-node ${step2Done ? "done" : "current"}`}>
+            <span className="step-kicker">02 · pm-AMM Market</span>
+            <span className="step-title">{tradingOpen ? "Trading Active" : "Trading Closed"}</span>
+          </div>
+          <div className={`step-node ${step3State === "pending" ? "" : step3State}`}>
+            <span className="step-kicker">03 · Attestation</span>
+            <span className="step-title">
+              {spec.state === 2
+                ? "Disputed"
+                : attestation
+                  ? `Posted (${attestation.outcome === 1 ? "YES" : "NO"})`
+                  : "Awaiting Metric"}
+            </span>
+          </div>
+          <div className={`step-node ${step4State === "pending" ? "" : step4State}`}>
+            <span className="step-kicker">04 · Settlement</span>
+            <span className="step-title">
+              {spec.state === 3
+                ? `Finalized: ${market.winningSide === 1 ? "YES" : "NO"}`
+                : spec.state === 2
+                  ? "Frozen (Arbitration)"
+                  : "Pending Finalize"}
+            </span>
+          </div>
+        </div>
       </section>
 
-      {error && <div className="notice error" style={{ marginBottom: 16 }}>{error}</div>}
+      {error && (
+        <div className="notice error" style={{ marginBottom: 16 }}>
+          {error}
+        </div>
+      )}
       {txSig && (
-        <div className="notice" style={{ marginBottom: 16 }}>
-          Transaction confirmed:{" "}
-          <a href={explorerTx(txSig)} target="_blank" rel="noreferrer">
-            {txSig.slice(0, 12)}… ↗
+        <div className="notice success" style={{ marginBottom: 16 }}>
+          Transaction confirmed on Solana devnet:{" "}
+          <a href={explorerTx(txSig)} target="_blank" rel="noreferrer" className="mono">
+            {txSig.slice(0, 16)}… ↗
           </a>
         </div>
       )}
 
       <div className="grid grid-2">
         <div className="grid" style={{ alignContent: "start" }}>
+          {/* Trade / Claim Terminal */}
           <div className="card">
-            <div className="between">
-              <h3 style={{ margin: 0 }}>Trade</h3>
-              <span className="small muted">
-                YES pool {q64(market.reserveYes)} · NO pool {q64(market.reserveNo)}
-              </span>
+            <div className="between wrap" style={{ marginBottom: 16 }}>
+              <div>
+                <h3 style={{ margin: 0 }}>Trade pm-AMM</h3>
+                <div className="xs muted" style={{ marginTop: 2 }}>
+                  YES pool {metrics.yesPoolUsdc.toFixed(2)} · NO pool{" "}
+                  {metrics.noPoolUsdc.toFixed(2)} mUSDC
+                </div>
+              </div>
+              <div className="row" style={{ gap: 10 }}>
+                <span className="badge badge-finalized">YES {yesPct.toFixed(1)}%</span>
+                <span className="badge badge-disputed">NO {noPct.toFixed(1)}%</span>
+              </div>
+            </div>
+
+            <div className="prob-track" style={{ height: 10, marginBottom: 18 }}>
+              <div className="prob-fill-yes" style={{ width: `${yesPct}%` }} />
             </div>
 
             {tradingOpen ? (
               <>
-                <div className="row wrap" style={{ marginTop: 16 }}>
+                <div className="between wrap" style={{ marginBottom: 10 }}>
+                  <label className="small muted" style={{ fontWeight: 600 }}>
+                    Collateral Amount (mUSDC)
+                  </label>
+                  <span className="small muted">
+                    Balance: <b style={{ color: "var(--mint)" }}>{usdc.toFixed(2)} mUSDC</b>
+                  </span>
+                </div>
+
+                <div className="row wrap" style={{ gap: 10 }}>
                   <input
-                    className="input"
-                    style={{ maxWidth: 160 }}
+                    className="input mono"
+                    style={{ maxWidth: 160, fontSize: 16, fontWeight: 700 }}
                     value={amount}
                     onChange={(e) => setAmount(e.target.value)}
                     inputMode="decimal"
                   />
-                  <span className="muted small">mUSDC</span>
-                  <span className="small muted">balance {usdc.toFixed(2)}</span>
+                  <div className="preset-row">
+                    {["5", "10", "25", "50"].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        className={`preset-pill ${amount === preset ? "active" : ""}`}
+                        onClick={() => setAmount(preset)}
+                      >
+                        {preset} mUSDC
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <div className="row" style={{ marginTop: 14 }}>
-                  <button
-                    className="btn btn-yes"
-                    disabled={actionBusy || busy || !client}
-                    onClick={() => void trade("yes")}
+
+                <div className="grid grid-2-eq" style={{ marginTop: 16, gap: 12 }}>
+                  <div
+                    style={{
+                      padding: 14,
+                      borderRadius: 14,
+                      background: "rgba(20, 241, 149, 0.05)",
+                      border: "1px solid rgba(20, 241, 149, 0.22)",
+                    }}
                   >
-                    Buy YES
-                  </button>
-                  <button
-                    className="btn btn-no"
-                    disabled={actionBusy || busy || !client}
-                    onClick={() => void trade("no")}
+                    <button
+                      type="button"
+                      className="btn btn-yes"
+                      style={{ width: "100%" }}
+                      disabled={actionBusy || busy || !client}
+                      onClick={() => void trade("yes")}
+                    >
+                      Buy YES
+                    </button>
+                    <div className="between xs muted" style={{ marginTop: 10 }}>
+                      <span>Est. shares</span>
+                      <span className="mono" style={{ color: "var(--mint)" }}>
+                        {quoteYes ? `~${quoteYes.sharesOut.toFixed(2)} YES` : "—"}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div
+                    style={{
+                      padding: 14,
+                      borderRadius: 14,
+                      background: "rgba(244, 63, 94, 0.05)",
+                      border: "1px solid rgba(244, 63, 94, 0.22)",
+                    }}
                   >
-                    Buy NO
-                  </button>
+                    <button
+                      type="button"
+                      className="btn btn-no"
+                      style={{ width: "100%" }}
+                      disabled={actionBusy || busy || !client}
+                      onClick={() => void trade("no")}
+                    >
+                      Buy NO
+                    </button>
+                    <div className="between xs muted" style={{ marginTop: 10 }}>
+                      <span>Est. shares</span>
+                      <span className="mono" style={{ color: "#fda4af" }}>
+                        {quoteNo ? `~${quoteNo.sharesOut.toFixed(2)} NO` : "—"}
+                      </span>
+                    </div>
+                  </div>
                 </div>
-                <p className="small muted" style={{ marginBottom: 0 }}>
-                  2% fee on the USDC leg, split between the pm-AMM DAO and the market
-                  creator. YES/NO token accounts are created automatically.
+
+                <p className="xs muted" style={{ marginTop: 14, marginBottom: 0 }}>
+                  2% fee on the USDC leg, split equally between the pm-AMM DAO and the market
+                  creator. Winning shares redeem 1:1 for mUSDC after finality.
                 </p>
                 {usdc < 10 && (
-                  <button className="btn" onClick={() => void fund()} disabled={busy}>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    style={{ marginTop: 14 }}
+                    onClick={() => void fund()}
+                    disabled={busy}
+                  >
                     Get mUSDC from the faucet
                   </button>
                 )}
               </>
             ) : spec.state === 3 ? (
-              <>
-                <p className="muted" style={{ marginTop: 12 }}>
-                  The market is resolved. Winning tokens redeem for 1 mUSDC each.
+              <div
+                style={{
+                  padding: 18,
+                  borderRadius: 16,
+                  background: "rgba(20, 241, 149, 0.07)",
+                  border: "1px solid rgba(20, 241, 149, 0.3)",
+                }}
+              >
+                <div style={{ fontWeight: 700, fontSize: 16, color: "var(--mint)" }}>
+                  Settled on-chain: {market.winningSide === 1 ? "YES" : "NO"} wins
+                </div>
+                <p className="muted small" style={{ margin: "6px 0 14px" }}>
+                  The market is resolved. Winning tokens redeem for 1 mUSDC each directly from the
+                  market vault.
                 </p>
                 <button
-                  className="btn btn-primary"
+                  type="button"
+                  className="btn btn-luminous"
                   disabled={actionBusy || busy || !client}
                   onClick={() => void claim()}
                 >
                   Claim winnings
                 </button>
-              </>
+              </div>
             ) : (
-              <p className="muted" style={{ marginTop: 12 }}>
-                Trading is closed. The market waits for an attestation and the dispute
-                window.
-              </p>
+              <div className="notice info">
+                Trading is closed. The market awaits oracle attestation and completion of the
+                dispute window before CPI finality.
+              </div>
             )}
           </div>
 
+          {/* Resolution & Dispute Card */}
           <div className="card">
-            <h3 style={{ marginTop: 0 }}>Resolution</h3>
+            <div className="between wrap" style={{ marginBottom: 14 }}>
+              <div className="row" style={{ gap: 10 }}>
+                <img src="/images/icon-shield.webp" alt="" width={28} height={28} />
+                <h3 style={{ margin: 0 }}>Resolution &amp; Escrow</h3>
+              </div>
+              {attestation && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => void openEvidenceInspector()}
+                >
+                  Inspect Evidence
+                </button>
+              )}
+            </div>
+
             {spec.state === 0 && (
-              <p className="muted small">
+              <p className="muted small" style={{ marginTop: 0 }}>
                 {now >= spec.resolveAt
                   ? isResolver
-                    ? "Deadline passed. Publish the attestation to start the dispute window."
-                    : `Deadline passed. Resolver ${spec.resolver.toBase58().slice(0, 4)}… will attest; the keeper does this automatically.`
-                  : `Attestation opens in ${Math.max(0, spec.resolveAt - now)}s (${fmtDate(spec.resolveAt)}).`}
+                    ? "Deadline passed. Publish the signed attestation to start the dispute window."
+                    : `Deadline passed. Resolver ${shortKey(spec.resolver.toBase58())} or keeper will post the attestation.`
+                  : `Attestation opens in ${fmtDurationCompact(spec.resolveAt - now)} (${fmtDateUtc(spec.resolveAt)}).`}
               </p>
             )}
 
             {attestation && (
-              <div className="small" style={{ lineHeight: 1.7 }}>
-                <div>
-                  Outcome: <b>{attestation.outcome === 1 ? "YES" : "NO"}</b> · reading{" "}
-                  <b>{attestation.reading / 1_000_000}</b>
+              <div
+                style={{
+                  padding: 16,
+                  borderRadius: 14,
+                  background: "rgba(7, 10, 18, 0.72)",
+                  border: "1px solid var(--border)",
+                  display: "grid",
+                  gap: 10,
+                }}
+              >
+                <div className="between wrap">
+                  <div className="row">
+                    <span className="small muted">Attested Outcome:</span>
+                    <span
+                      className={`badge ${
+                        attestation.outcome === 1 ? "badge-finalized" : "badge-disputed"
+                      }`}
+                    >
+                      {attestation.outcome === 1 ? "YES" : "NO"}
+                    </span>
+                  </div>
+                  <div className="small">
+                    Reading:{" "}
+                    <b className="mono" style={{ color: "var(--accent-2)" }}>
+                      {attestation.reading / 1_000_000}
+                    </b>
+                  </div>
                 </div>
-                <div className="muted">
-                  posted {fmtDate(attestation.postedAt)} · signer{" "}
-                  {attestation.signer.toBase58().slice(0, 4)}…
+
+                <div className="between wrap xs muted">
+                  <span>Posted: {fmtDateUtc(attestation.postedAt)}</span>
+                  <span className="mono">Signer: {shortKey(attestation.signer.toBase58())}</span>
                 </div>
-                <div className="muted">
-                  evidence{" "}
-                  <a
-                    href={`/api/evidence?hash=${attestation.evidenceHash}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="mono"
-                  >
-                    {attestation.evidenceHash.slice(0, 10)}… ↗
-                  </a>
+
+                <div className="between wrap xs">
+                  <span className="muted">
+                    Evidence hash:{" "}
+                    <a
+                      href={`/api/evidence?hash=${attestation.evidenceHash}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="mono"
+                      style={{ color: "var(--accent-2)" }}
+                    >
+                      {attestation.evidenceHash.slice(0, 14)}… ↗
+                    </a>
+                  </span>
+                  <span className={windowOpen ? "" : "muted"} style={{ fontWeight: 600 }}>
+                    {windowOpen
+                      ? `Dispute window: ${fmtDurationCompact(disputeRemaining)} left`
+                      : "Dispute window closed"}
+                  </span>
                 </div>
-                <div className="muted">
-                  {windowOpen
-                    ? `dispute window closes in ${Math.max(
-                        0,
-                        attestation.postedAt + spec.disputeSecs - now
-                      )}s`
-                    : "dispute window closed"}
+
+                <div className="prob-track" style={{ height: 6, background: "rgba(148,163,184,0.16)" }}>
+                  <div
+                    style={{
+                      width: `${spec.state === 2 ? 100 : disputeProgressPct}%`,
+                      height: "100%",
+                      background:
+                        spec.state === 2
+                          ? "var(--no)"
+                          : "linear-gradient(90deg, var(--amber), var(--mint))",
+                    }}
+                  />
                 </div>
               </div>
             )}
@@ -403,6 +692,7 @@ export function MarketView({ address }: { address: string }) {
             <div className="row wrap" style={{ marginTop: 16 }}>
               {canAttest && (
                 <button
+                  type="button"
                   className="btn btn-primary"
                   disabled={actionBusy || busy}
                   onClick={() => void attestNow()}
@@ -412,7 +702,8 @@ export function MarketView({ address }: { address: string }) {
               )}
               {canFinalize && (
                 <button
-                  className="btn btn-primary"
+                  type="button"
+                  className="btn btn-luminous"
                   disabled={actionBusy || busy}
                   onClick={() => void finalize()}
                 >
@@ -420,7 +711,12 @@ export function MarketView({ address }: { address: string }) {
                 </button>
               )}
               {canDispute && (
-                <button className="btn btn-no" disabled={actionBusy || busy} onClick={() => void dispute()}>
+                <button
+                  type="button"
+                  className="btn btn-no"
+                  disabled={actionBusy || busy}
+                  onClick={() => void dispute()}
+                >
                   Dispute (bond 2×)
                 </button>
               )}
@@ -431,48 +727,132 @@ export function MarketView({ address }: { address: string }) {
           </div>
         </div>
 
+        {/* Right Column: Spec & Burner Wallet */}
         <div className="grid" style={{ alignContent: "start" }}>
           <div className="card">
-            <h3 style={{ marginTop: 0 }}>Spec</h3>
-            <div className="small" style={{ lineHeight: 1.8 }}>
-              <div className="muted">question</div>
-              <div>{specJson?.question ?? "—"}</div>
-              <div className="muted" style={{ marginTop: 8 }}>source</div>
+            <div className="between" style={{ marginBottom: 14 }}>
+              <h3 style={{ margin: 0 }}>Resolution Spec</h3>
+              <span className="badge">RFC 8785 JCS</span>
+            </div>
+
+            <div style={{ display: "grid", gap: 12 }} className="small">
               <div>
-                {specJson?.source?.kind ?? "—"} ·{" "}
-                {specJson?.source?.url
-                  ? new URL(specJson.source.url).hostname
-                  : "unknown host"}
+                <div className="xs muted">Source Endpoint</div>
+                <div style={{ fontWeight: 600, marginTop: 2 }}>
+                  {specJson?.source?.kind ?? "—"} ·{" "}
+                  {specJson?.source?.url
+                    ? (() => {
+                        try {
+                          return new URL(specJson.source.url).hostname;
+                        } catch {
+                          return "custom";
+                        }
+                      })()
+                    : "unknown host"}
+                </div>
               </div>
-              <div className="muted" style={{ marginTop: 8 }}>rule</div>
+
               <div>
-                {specJson?.rule?.op ?? "—"} {specJson?.rule?.threshold ?? "—"} · reading in
-                micro-units
+                <div className="xs muted">Deterministic Rule</div>
+                <div className="mono" style={{ marginTop: 2, color: "var(--accent-2)" }}>
+                  {specJson?.source?.pick ?? "$"} {specJson?.rule?.op ?? "—"}{" "}
+                  {specJson?.rule?.threshold ?? "—"} (scale {specJson?.source?.scale ?? 1})
+                </div>
               </div>
-              <div className="muted" style={{ marginTop: 8 }}>resolve at</div>
-              <div>{fmtDate(spec.resolveAt)}</div>
-              <div className="muted" style={{ marginTop: 8 }}>dispute window</div>
-              <div>{spec.disputeSecs}s · bond {spec.bond.toString()} lamports</div>
-              <div className="muted" style={{ marginTop: 8 }}>spec hash</div>
-              <div className="mono" style={{ wordBreak: "break-all" }}>
-                {spec.specHash}
+
+              <div className="grid grid-2-eq" style={{ gap: 10 }}>
+                <div>
+                  <div className="xs muted">Resolve At</div>
+                  <div style={{ marginTop: 2 }}>{fmtDateUtc(spec.resolveAt)}</div>
+                </div>
+                <div>
+                  <div className="xs muted">Dispute Window</div>
+                  <div style={{ marginTop: 2 }}>
+                    {spec.disputeSecs}s · {(Number(spec.bond) / 1e9).toFixed(3)} SOL bond
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <div className="between xs muted" style={{ marginBottom: 4 }}>
+                  <span>On-Chain Spec Hash (SHA-256)</span>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    style={{ padding: "2px 8px", fontSize: 11 }}
+                    onClick={() => void copySpecHash()}
+                  >
+                    {copiedHash ? "Copied ✓" : "Copy"}
+                  </button>
+                </div>
+                <div className="code-box mono xs" style={{ wordBreak: "break-all" }}>
+                  {spec.specHash}
+                </div>
               </div>
             </div>
           </div>
 
           <div className="card">
-            <h3 style={{ marginTop: 0 }}>Wallet</h3>
-            <p className="small muted">
-              Burner {publicKey?.toBase58().slice(0, 4)}… · {sol.toFixed(3)} SOL ·{" "}
-              {usdc.toFixed(2)} mUSDC
+            <div className="between" style={{ marginBottom: 8 }}>
+              <h3 style={{ margin: 0 }}>Burner Wallet</h3>
+              <span className="dot pulse" />
+            </div>
+            <p className="small" style={{ margin: "6px 0" }}>
+              <span className="mono">{publicKey ? shortKey(publicKey.toBase58()) : "…"}</span> ·{" "}
+              <b>{sol.toFixed(3)} SOL</b> · <b style={{ color: "var(--mint)" }}>{usdc.toFixed(2)} mUSDC</b>
             </p>
-            <p className="small muted" style={{ marginBottom: 0 }}>
-              The burner is created locally and funded with devnet SOL + mUSDC. No
-              extension, no signup. It only holds test tokens.
+            <p className="xs muted" style={{ marginBottom: 14, lineHeight: 1.55 }}>
+              Ephemeral devnet wallet auto-created in your browser and funded via sponsored faucet.
+              No extension or sign-up required.
             </p>
+            <button
+              type="button"
+              className="btn btn-outline-gradient btn-sm"
+              onClick={() => void fund()}
+              disabled={busy}
+            >
+              {busy ? "Requesting faucet…" : "Top up SOL & mUSDC"}
+            </button>
           </div>
         </div>
       </div>
+
+      <Modal
+        open={evidenceOpen}
+        onClose={() => setEvidenceOpen(false)}
+        title="Raw Upstream Evidence"
+        subtitle={
+          attestation
+            ? `SHA-256 commitment ${attestation.evidenceHash.slice(0, 16)}…`
+            : undefined
+        }
+      >
+        <div style={{ display: "grid", gap: 14 }}>
+          {evidenceLoading ? (
+            <div className="small muted">Fetching raw bytes…</div>
+          ) : (
+            <pre className="code-box mono" style={{ maxHeight: 280, margin: 0 }}>
+              {evidenceText}
+            </pre>
+          )}
+          <div className="between wrap">
+            <Link
+              href={`/verify?market=${address}`}
+              className="btn btn-primary btn-sm"
+              onClick={() => setEvidenceOpen(false)}
+            >
+              Run 5-Check Browser Verification →
+            </Link>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => setEvidenceOpen(false)}
+            >
+              Close
+            </button>
+          </div>
+        </div>
+      </Modal>
     </>
   );
 }
