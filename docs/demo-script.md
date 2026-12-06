@@ -45,7 +45,8 @@ The video must prove five things:
       ```
 - [ ] Браузер: 100 % zoom, окно 1440×900 или 1920×1080, закладки скрыты,
       тёмная тема сайта, никаких расширений. Для чистого burner'а — новое
-      incognito-окно (спонсор выдаст 0.15 SOL, фаусет — 1000 mUSDC).
+      incognito-окно (спонсор выдаст 0.15 SOL; **Fund** в шапке — 1000 mUSDC,
+      либо 100 mUSDC из `/api/faucet`, если внешний фаусет упёрся в дневной лимит).
 - [ ] Запись: 1080p, 30 fps, микрофон проверен, уведомления выключены
       (Focus / Do Not Disturb), курсор крупный.
 - [ ] Прогнать создание рынка **до записи** (dry run), чтобы знать тайминги;
@@ -160,7 +161,7 @@ github.com/pixellionweb/solana-verdict
 |---|---|
 | Home page slow / market card missing | Use the direct market URLs in the tabs; they bypass the list. |
 | Burner has no SOL | Reload; the sponsor drip is 0.15 SOL. Check `/api/health`; if `sponsorSecret:false`, the Vercel env is broken — do not record. |
-| Burner has SOL but no mUSDC | Click the faucet/fund action in the wallet card; the faucet gives 1000 mUSDC. |
+| Burner has SOL but no mUSDC | Click **Fund** in the header. The external pm-AMM faucet may be at its daily cap; the app then falls back to `/api/faucet`, which sends 100 mUSDC from the sponsor. |
 | Create flow fails | Skip the create segment; use the attested `E79Fky…` market for the "live state" and finish at 2:10. The core proof is the resolved market + verify. |
 | Verify command fails | Stop. Do not fake it; fix the spec/evidence paths first (run it once before recording). |
 | `Disputed` page shows no dispute tx link | Use the pre-opened Solscan tab with the dispute tx. |

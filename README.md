@@ -62,8 +62,9 @@ The verifier recomputes `sha256(JCS(spec))`, hashes the raw API response, re-app
 | ![Create](docs/screenshots/create.png) | ![Disputed](docs/screenshots/disputed.png) |
 
 The demo runs on devnet: a visitor gets a burner wallet funded by
-`/api/sponsor` + the pm-AMM faucet, trades through the pm-AMM SDK, and can
-create a market from three templates. [`VERIFY.md`](VERIFY.md) walks through
+`/api/sponsor` and an mUSDC faucet (the pm-AMM faucet when it is available,
+otherwise `/api/faucet`, which transfers from the sponsor's token account),
+trades through the pm-AMM SDK, and can create a market from three templates. [`VERIFY.md`](VERIFY.md) walks through
 re-checking a live resolution with one command.
 
 ## Repository layout

@@ -101,8 +101,8 @@ markets.
 - **Keeper**: scans Spec accounts, matches the `specs/` registry, reads the
   metric, posts the attestation at `resolve_at`, finalizes after the window.
 - **Web UI** (Next.js 15 / React 19): burner wallets with a server-side sponsor
-  drip, market list, trade, create wizard (3 templates), resolution panel,
-  dispute, finalize, claim; deployed on Vercel.
+  drip and an mUSDC faucet fallback, market list, trade, create wizard
+  (3 templates), resolution panel, dispute, finalize, claim; deployed on Vercel.
 - **Devnet proof**: resolved market `HqSd4G…` (attest `2r3pK…`, finalize
   `362hN…`), disputed market `C35S…` (dispute `44C2d…`), attested seeds
   `D7RxaG…` / `E79Fky…`.

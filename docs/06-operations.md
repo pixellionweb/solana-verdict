@@ -187,6 +187,7 @@ solana-test-validator \
 | `could not create link … .rustup/toolchains/…` | `cargo-build-sbf` пишет в `RUSTUP_HOME` | `source scripts/env.sh` (локальный `RUSTUP_HOME`) |
 | `gossip_addr bind_to port 8000: Address already in use` | порт 8000 занят чужим процессом | `solana-test-validator --gossip-port 18000 --rpc-port 18899 --faucet-port 19900 --dynamic-port-range 18000-18100` |
 | `anchor init` падает на `cargo metadata` (rustup 1.89) | шаблон Anchor 1.2.2 пинит Rust 1.89 | не использовать `anchor init`; проект уже есть, сборка идёт на Rust 1.95 |
+| pm-AMM faucet 429 (daily cap) | `/api/faucet` переводит 100 mUSDC со спонсорского ATA; держите mUSDC на спонсоре |
 | new file in `public/specs` отдаёт 404 | `next start` кэширует список public-файлов на старте | перезапустить web-сервер после добавления спеки |
 | `exceeded CUs meter` на `deposit_liquidity` | pm-AMM DepositLiquidity ~365k CU | `ComputeBudgetProgram.setComputeUnitLimit({ units: 900_000 })` |
 | `error[E0433]: cannot find rent in sysvar` | в Anchor 1.x/solana-program 3.x нет модуля `sysvar::rent` | использовать константу `SysvarRent111111111111111111111111111111111` |
