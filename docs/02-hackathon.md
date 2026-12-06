@@ -1,4 +1,4 @@
-# Условия хакатона (сверено 29.11.2026)
+# Условия хакатона (сверено 29.11.2026; дедлайн уточнён 06.12.2026)
 
 Источник: https://hackathons.solana.com/hackathons/perps-and-prediction-markets
 
@@ -11,7 +11,7 @@
 | Главный трек | 1-е $50 000 · 2-е $30 000 · 3-е $20 000 |
 | Участников | 923 регистрации, **0 сабмитов** на 29.11.2026 |
 | Старт | 1 декабря 2026 |
-| Длительность | «одна неделя» → дедлайн ~8 декабря (точное время объявят на старте) |
+| Длительность | «одна неделя» → **дедлайн 8 декабря 2026, 21:00 UTC (22:00 CET)** |
 | Формат | онлайн, без ограничений по стране |
 
 ## Кто судит главный трек
@@ -52,7 +52,7 @@ OrbitFlare даёт Developer plan ($49/мес) бесплатно на неде
 | Builder kit для агентов | https://predict-pm-amm.dev/hackathon.md |
 | SDK | `npm i @pm-amm/sdk` (v0.2.0) |
 | Референсное приложение (devnet) | https://pm-amm-devnet.vercel.app |
-| Фаусет (API) | `POST https://pm-amm-devnet.vercel.app/api/faucet` |
+| Фаусет (API) | `POST https://pm-amm-devnet.vercel.app/api/faucet` (дневной лимит; fallback приложения `/api/faucet`) |
 | PREDICT в X | @Predict_PM_AMM |
 | Telegram (вопросы и поддержка) | https://t.me/sparkdotfun/4496 |
 | Spark | https://justspark.fun/ |

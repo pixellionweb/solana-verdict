@@ -1,5 +1,39 @@
 # Архитектура Verdict
 
+## 0. As-built (6 декабря 2026)
+
+Source of truth: `programs/verdict/src/lib.rs` and
+[`programs/verdict/idls/verdict.json`](../programs/verdict/idls/verdict.json).
+The design notes below are the original sketch; where they differ, the IDL and
+this section win.
+
+**Instructions (5, deployed):**
+
+| Instruction | Args | Key accounts |
+|---|---|---|
+| `create_market` | `market_id: u64`, `spec_hash: [u8;32]`, `name: string`, `end_ts: i64`, `initial_price_bps: u16`, `resolve_at: i64`, `dispute_secs: i64`, `resolver_bond: u64` | payer, authority PDA, market, YES/NO mints + metadata, vault, spec, collateral mint, pm-AMM, token/metadata/system/rent |
+| `deposit_liquidity` | `amount: u64` | payer, authority, market, spec, collateral mint, vault, user collateral, LP position, pm-AMM, system, token |
+| `post_attestation` | `reading: i64`, `outcome: u8`, `evidence_hash: [u8;32]` | market, spec, attestation, resolver, escrow, system |
+| `dispute` | `reason_hash: [u8;32]` | market, spec, attestation, dispute, disputer, escrow, system |
+| `finalize` | — | authority, market, spec, attestation, escrow, resolver, pm-AMM, system |
+
+**Accounts.** `Spec` (130 B), `Attestation` (122 B), `Dispute` (89 B). The
+`authority` PDA (`["authority"]`) is a **system account with no data** (ADR-009)
+so pm-AMM can use it as the rent payer. The `escrow` PDA holds bonds.
+
+**CPI.** `create_market` → pm-AMM `initialize_market(authority = PDA)`;
+`deposit_liquidity` → pm-AMM `deposit_liquidity`; `finalize` → pm-AMM
+`resolve_market(winning_side = 1 - outcome)` (ADR-014: Verdict `0 = NO,
+1 = YES`; pm-AMM `Yes = 0, No = 1`).
+
+**State machine.** `Open → Attested → Finalized`; `Attested → Disputed` freezes
+`finalize`. `Void` is reserved in the enum but no instruction sets it. There is
+no separate `claim_bond`: bond settlement happens in the attestation/finalize
+paths. `initialize_authority` is not an instruction — the PDA is a system
+account created implicitly.
+
+---
+
 ## 1. Идея в одном абзаце
 
 Рынок на pm-AMM разрешается ключом `market.authority`. Мы создаём рынки так, что этот ключ — **PDA программы Verdict**, а не кошелёк человека. Следовательно, рынок физически не может быть разрешён в обход правил Verdict: только наша программа, только после аттестации, только после окна спора. Разрешение становится проверяемым: спецификация и доказательство хэшируются и публикуются, любой может пересчитать результат.
@@ -69,6 +103,10 @@ pub struct Attestation {
 ```
 
 `Void` — аварийное состояние: рынок отменяется, если аттестация невозможна (источник недоступен). В MVP достаточно ручного перевода в `Void` владельцем программы; деньги возвращаются через `resolve_market` в пользу… — **открытый вопрос**, см. §9.
+
+> **Note (6 Dec 2026):** the table below is the original design sketch. The
+> implemented set is in §0; `initialize_authority`, `claim_bond` and
+> `void_market` are not part of the deployed program.
 
 ### 3.3 Инструкции
 

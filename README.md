@@ -4,6 +4,8 @@
 
 **Live demo:** <https://solana-verdict.vercel.app> · **Verify a resolution:** [`VERIFY.md`](VERIFY.md)
 
+**New here?** Read [`docs/README.md`](docs/README.md) for the current status, the handoff prompt and the next steps.
+
 Prediction markets on [pm-AMM](https://predict-pm-amm.dev/) are resolved by a single key. Verdict replaces that key with a program: a market is created so that `market.authority` is a PDA, and the PDA only signs a resolution that matches a published, machine-checkable spec — after an attestation, an evidence hash and a dispute window.
 
 > Today anyone who holds the resolution key decides who gets paid. After Verdict, the market decides.
@@ -93,7 +95,7 @@ hackathon split.
 | Program (5 instructions) | create/attest/dispute/finalize + bonds + **liquidity deposit**, deployed on devnet |
 | Keeper + adapters | **done** (JCS, specs, adapters, signed attestations, verify CLI); pyth uses `PYTH_API_KEY` |
 | Web UI | **done**: burner wallet, market list, trade, create wizard, resolution panel |
-| Demo + submission | **live on Vercel**; demo video and submission form in progress |
+| Demo + submission | **live on Vercel**; demo script + submission copy ready; video + form pending (deadline 8 Dec 2026, 21:00 UTC) |
 
 The product program is deployed on devnet:
 [`9c8wiNWDMW6QQeq5W2JBroWwy2TtpnVdCo8iJ8ZQzszJ`](https://solscan.io/account/9c8wiNWDMW6QQeq5W2JBroWwy2TtpnVdCo8iJ8ZQzszJ?cluster=devnet)
@@ -125,23 +127,38 @@ Liquidity deposit on devnet (01.12.2026): [create](https://solscan.io/tx/5pjRdzM
 → [deposit 50 mUSDC](https://solscan.io/tx/dxddMr4dVfCQq8q491i9ahaiG3jKimw8AhhJMHYxFvuSadfD6iRmuBUvN6FWk3yAJLXGLWLEywTg9iEkWEiwASw?cluster=devnet);
 market [`5mys…4kpC`](https://solscan.io/account/5mysHmW7yqEmTuepanVry94UuF9jxZDnLRCxeVdQ4kpC?cluster=devnet) has `L_0 > 0` and the PDA owns LP shares.
 
-## Getting started
+## Local development
+
+The program is already deployed on devnet; rebuild/redeploy it only if you change
+the Rust code.
 
 ```bash
-pnpm install
 cp .env.example .env.local
-anchor build
-anchor deploy --provider.cluster devnet
-pnpm keeper
-pnpm web
+cp apps/web/.env.example apps/web/.env.local
+source scripts/env.sh        # sandboxed Agave/Anchor toolchain + root .env.local
+pnpm install
+
+pnpm keeper                       # attest/finalize loop
+pnpm --filter @verdict/web dev    # http://localhost:3000
 ```
 
-Requires Solana CLI and Anchor — see [`docs/06-operations.md`](docs/06-operations.md). Note: `~/.npm` on the dev machine has root-owned cache files, use `npm --cache /tmp/npmcache` or pnpm.
+Only for program changes:
+
+```bash
+source scripts/env.sh
+anchor build
+anchor deploy --provider.cluster devnet
+```
+
+The toolchain lives in `.toolchain/` and is activated by `source scripts/env.sh`
+(see [`docs/06-operations.md`](docs/06-operations.md)). Use pnpm: the `~/.npm`
+cache on the dev machine is not writable (`npm --cache /tmp/npmcache` also works).
 
 ## Docs
 
 | | |
 |---|---|
+| [Docs index & handoff](docs/README.md) | current status, reading order, prompt for a new chat |
 | [Hackathon terms](docs/02-hackathon.md) | prizes, judging criteria, deadlines |
 | [Architecture](docs/03-architecture.md) | accounts, instructions, state machine, CPI |
 | [Development plan](docs/04-development-plan.md) | phases, tasks, gates, scope ladder |
@@ -151,6 +168,7 @@ Requires Solana CLI and Anchor — see [`docs/06-operations.md`](docs/06-operati
 | [Decisions](docs/08-decisions.md) | ADR log |
 | [Verify](VERIFY.md) | one-command proof of a live devnet resolution |
 | [Hackathon scope](docs/hackathon-scope.md) | pre-work vs. work built during the hackathon |
+| [CPI accounts](docs/cpi-accounts.md) | pm-AMM account map and spike signatures |
 | [Demo script](docs/demo-script.md) | shot list, clicks and English voice-over for the ≤3 min video |
 | [Submission](docs/submission.md) | form copy, links and pre-submit checklist |
 

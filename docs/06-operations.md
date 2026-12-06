@@ -91,8 +91,9 @@ solana address && solana balance
 **Фаусеты:**
 1. `solana airdrop 2` — часто rate limit;
 2. https://faucet.solana.com;
-3. `POST https://pm-amm-devnet.vercel.app/api/faucet` с `{"wallet":"<pubkey>"}` → 1000 mUSDC + немного SOL (1 раз в час на кошелёк);
-4. Discord хакатона.
+3. `POST https://pm-amm-devnet.vercel.app/api/faucet` с `{"wallet":"<pubkey>"}` → 1000 mUSDC + немного SOL, но у него **дневной лимит** (429);
+4. fallback приложения: `POST /api/faucet` с `{"wallet":"<pubkey>"}` → 100 mUSDC со спонсорского ATA (проверка баланса, 60 с на адрес);
+5. Discord хакатона.
 
 **Деплой Verdict на devnet (29.11.2026):**
 
@@ -215,7 +216,8 @@ SOLANA_RPC_URL=... pnpm keeper # другой RPC
 pnpm verify specs/<spec>.json evidence/<hash>.json evidence/<hash>.attestation.json
 ```
 
-`pyth` требует `PYTH_HERMES_API_KEY` (публичный Hermes отдаёт 401).
+`pyth` требует `PYTH_API_KEY` (Pyth Core, Bearer; публичный Hermes без ключа
+отдаёт 401). URL спеки — `https://pyth.dourolabs.app/hermes`.
 
 ## 10. Web UI
 
@@ -227,11 +229,13 @@ ANCHOR_WALLET="$HOME/.config/solana/id.json" pnpm --filter @verdict/web start -p
 ```
 
 Переменные: `NEXT_PUBLIC_SOLANA_RPC_URL`, `NEXT_PUBLIC_VERDICT_PROGRAM_ID`,
-`ANCHOR_WALLET` (серверный кошелёк для `/api/sponsor`), `VERDICT_EVIDENCE_DIR`.
+`SOLANA_RPC_URL` (серверный RPC), `ANCHOR_WALLET`/`SPONSOR_SECRET` (спонсор),
+`PYTH_API_KEY`, `VERDICT_EVIDENCE_DIR`.
 
 Демо-флоу: посетитель открывает сайт → burner создаётся в localStorage →
-`/api/sponsor` даёт 0.15 SOL → фаусет pm-AMM даёт 1000 mUSDC → он торгует на
-засеянных рынках. Серверный ключ используется только для sponsor-перевода;
+`/api/sponsor` даёт 0.15 SOL → внешний pm-AMM-фаусет даёт 1000 mUSDC, а при его
+дневном лимите `/api/faucet` переводит 100 mUSDC со спонсорского ATA → он
+торгует на засеянных рынках. Серверный ключ используется только для sponsor-перевода;
 приватный ключ никогда не попадает в браузер. Это devnet-only механизм.
 
 ## 11. Файлы окружения и RPC-провайдеры
@@ -275,7 +279,7 @@ NEXT_PUBLIC_VERDICT_PROGRAM_ID=9c8wiNWDMW6QQeq5W2JBroWwy2TtpnVdCo8iJ8ZQzszJ
 
 ```bash
 # .env.local в корне — keeper и скрипты
-SOLANA_RPC_URL=https://fra.rpc.orbitflare.com?api_key=YOUR_KEY
+SOLANA_RPC_URL=https://devnet.rpc.orbitflare.com?api_key=YOUR_KEY
 PYTH_API_KEY=YOUR_PYTH_KEY
 ```
 
@@ -304,4 +308,12 @@ Vercel не читает `.env.local`; переменные задаются в
 | `NEXT_PUBLIC_VERDICT_PROGRAM_ID` | `9c8wiNWDMW6QQeq5W2JBroWwy2TtpnVdCo8iJ8ZQzszJ` |
 | `PYTH_API_KEY` | если используются pyth-рынки |
 
+`/api/faucet` использует mUSDC на спонсорском ATA; держите его пополненным.
 Секреты с префиксом `NEXT_PUBLIC_` не задавать.
+
+**Настройки деплоя:** Root Directory — `apps/web`, Framework — Next.js.
+Установка идёт из корня pnpm-workspace (в `pnpm-workspace.yaml` включены
+`ignoreScripts`/`strictDepBuilds: false`, чтобы pnpm 11 не падал на
+bigint-buffer/bufferutil). `NEXT_PUBLIC_*` вшиваются при сборке: после их
+изменения нужен Redeploy. Живой проект: <https://solana-verdict.vercel.app>,
+health — `/api/health`.
