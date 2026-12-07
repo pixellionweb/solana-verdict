@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { PmAmmClient } from "@pm-amm/sdk";
-import { Modal } from "@/components/Modal";
 import { useBurner } from "@/lib/burner";
 import { COLLATERAL_MINT, PM_AMM_PROGRAM_ID } from "@/lib/constants";
 import { computeMarketMetrics } from "@/lib/pmAmmMath";
@@ -32,7 +31,6 @@ export default function Page() {
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<FilterState>("all");
   const [query, setQuery] = useState("");
-  const [howOpen, setHowOpen] = useState(false);
   const [nowSec, setNowSec] = useState(0);
 
   const read = useMemo(
@@ -146,13 +144,9 @@ export default function Page() {
             <Link className="btn btn-outline-gradient btn-lg" href="/verify">
               Verify proofs
             </Link>
-            <button
-              type="button"
-              className="btn btn-ghost btn-lg"
-              onClick={() => setHowOpen(true)}
-            >
+            <Link className="btn btn-ghost btn-lg" href="/how-it-works">
               How it works
-            </button>
+            </Link>
           </div>
 
           <div className="kpi-strip">
@@ -477,52 +471,6 @@ export default function Page() {
           </div>
         </div>
       </section>
-
-      <Modal
-        open={howOpen}
-        onClose={() => setHowOpen(false)}
-        title="How Verdict Guarantees Fair Resolution"
-        subtitle="Five on-chain instructions + five independent verification checks."
-      >
-        <div style={{ display: "grid", gap: 14 }}>
-          <div className="card" style={{ padding: 15 }}>
-            <div style={{ fontWeight: 700, color: "var(--mint)" }}>
-              1. Immutable Authority PDA
-            </div>
-            <p className="small muted" style={{ margin: "6px 0 0", lineHeight: 1.55 }}>
-              When a market is initialized via <code>create_market</code>, its pm-AMM{" "}
-              <code>market.authority</code> is set to Verdict&apos;s program-derived address. No
-              human or operator key can resolve the market manually.
-            </p>
-          </div>
-          <div className="card" style={{ padding: 15 }}>
-            <div style={{ fontWeight: 700, color: "var(--accent-2)" }}>
-              2. Canonical JSON Spec + Evidence Hash
-            </div>
-            <p className="small muted" style={{ margin: "6px 0 0", lineHeight: 1.55 }}>
-              The market spec is canonicalized with RFC 8785 (JCS) and hashed with SHA-256 on-chain.
-              At expiry, the keeper posts the reading, outcome, and raw upstream API bytes hash.
-            </p>
-          </div>
-          <div className="card" style={{ padding: 15 }}>
-            <div style={{ fontWeight: 700, color: "var(--amber)" }}>
-              3. Bonded Dispute Window
-            </div>
-            <p className="small muted" style={{ margin: "6px 0 0", lineHeight: 1.55 }}>
-              Anyone can challenge an attestation inside the dispute window by posting a{" "}
-              <code>2× resolver_bond</code>, freezing <code>finalize</code> immediately on-chain.
-            </p>
-          </div>
-          <div className="between wrap" style={{ marginTop: 6 }}>
-            <Link href="/verify" className="btn btn-primary" onClick={() => setHowOpen(false)}>
-              Try Interactive Verifier
-            </Link>
-            <button type="button" className="btn btn-ghost" onClick={() => setHowOpen(false)}>
-              Close
-            </button>
-          </div>
-        </div>
-      </Modal>
     </>
   );
 }

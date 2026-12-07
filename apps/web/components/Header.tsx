@@ -50,6 +50,12 @@ export function Header() {
             <Link className={`nav-link ${pathname === "/verify" ? "active" : ""}`} href="/verify">
               Verify
             </Link>
+            <Link
+              className={`nav-link ${pathname === "/how-it-works" ? "active" : ""}`}
+              href="/how-it-works"
+            >
+              About
+            </Link>
             <a
               className="nav-link"
               href="https://github.com/pixellionweb/solana-verdict"

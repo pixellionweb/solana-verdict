@@ -64,6 +64,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
                 <Link href="/verify" className="small muted">
                   Verify Proofs
                 </Link>
+                <Link href="/how-it-works" className="small muted">
+                  About
+                </Link>
                 <a
                   href="https://solscan.io/account/9c8wiNWDMW6QQeq5W2JBroWwy2TtpnVdCo8iJ8ZQzszJ?cluster=devnet"
                   target="_blank"
