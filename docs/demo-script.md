@@ -1,40 +1,44 @@
-# Demo video script — Verdict
+# Сценарий демо-видео — Verdict
 
-**Target runtime:** 2:40. **Hard cap:** 3:00. **Voice-over:** English. **UI:** English.
+**Хронометраж:** 2:40, жёсткий лимит — 3:00.
+**Голос за кадром:** английский. **Интерфейс сайта:** английский.
+**Все пояснения в этом файле — на русском; по-английски только текст за кадром** (и названия кнопок/полей интерфейса, которые нельзя переводить).
 
-**Live demo:** <https://solana-verdict.vercel.app>
-**Repo:** <https://github.com/pixellionweb/solana-verdict>
+**Живой сайт:** <https://solana-verdict.vercel.app>
+**Репозиторий:** <https://github.com/pixellionweb/solana-verdict>
 
-The video must prove five things:
+Видео должно доказать пять вещей:
 
-1. A pm-AMM market can have a **program PDA** as its authority.
-2. A resolution is a **signed attestation** over a public spec and raw upstream bytes.
-3. **Anyone can recompute** the resolution (the CLI prints five PASS lines).
-4. A resolution can be **disputed** inside the window; `finalize` is then rejected.
-5. New markets can be **created and traded** from the UI with a burner wallet.
+1. Рынок pm-AMM может иметь **программный PDA** в качестве `authority`.
+2. Разрешение — это **подписанная аттестация** над публичной спекой и сырыми байтами источника.
+3. **Любой может пересчитать** разрешение (CLI печатает пять `PASS`).
+4. Разрешение можно **оспорить** в окне; `finalize` тогда отклоняется.
+5. Новые рынки можно **создавать и торговать** из UI с burner-кошельком.
 
 ---
 
-## Before recording — RU checklist
+## Перед записью — чеклист
 
-- [ ] `curl https://solana-verdict.vercel.app/api/health` возвращает
-      `"ok":true`, `"cluster":"devnet"`, `"rpcHost":"devnet.rpc.orbitflare.com"`,
+- [ ] `curl https://solana-verdict.vercel.app/api/health` возвращает `"ok":true`,
+      `"cluster":"devnet"`, `"rpcHost":"devnet.rpc.orbitflare.com"`,
       `"sponsorSecret":true`.
 - [ ] На спонсорском кошельке `9C9C1EFKuqJMmM4dZ7EJTW4mvZD65g4p2HK95ayo3nfS`
-      не меньше **3 SOL**:
-      `solana balance 9C9C1EFKuqJMmM4dZ7EJTW4mvZD65g4p2HK95ayo3nfS --url https://api.devnet.solana.com`
-- [ ] Keeper запущен (`source scripts/env.sh && pnpm keeper`). Рынки `D7RxaG…`
-      и `E79Fky…` уже аттестованы; keeper финализирует их через час. Для записи
-      можно использовать финализированный `HqSd4G…` и спорный `C35S…`.
+      не меньше **3 SOL** (сейчас **8.33 SOL**). mUSDC на спонсоре: **320** —
+      это три fallback-дрипа по 100 mUSDC; внешний pm-AMM-фаусет обычно даёт
+      1000 mUSDC, если не упёрся в дневной лимит.
+- [ ] Рынки уже в финальных состояниях: `D7RxaG…`, `HqSd4G…`, `E79Fky…` —
+      `Finalized`; `C35S…` — `Disputed`. **Keeper для записи не обязателен**;
+      запускайте его только если хотите показать live-аттестацию.
 - [ ] Открыты вкладки (слева направо):
       1. <https://solana-verdict.vercel.app>
       2. <https://solana-verdict.vercel.app/market/HqSd4GGuwBnRKiKTjhewAgvWUsSt852G4XNXzKmLXXg6>
       3. <https://solana-verdict.vercel.app/market/C35SH5Shrj6ddA7u4M1ANNVogfNjb52ffqLd3xuf3w6k>
       4. <https://github.com/pixellionweb/solana-verdict/blob/main/VERIFY.md>
-         (репозиторий должен быть уже public)
+         (репозиторий уже public)
       5. <https://solscan.io/tx/2r3pKAv3FwyvwTRvHWTixAcbDqcV6apY6oeQUQq6M5jXyT7CQevvcLBMfpdzdTePFmx6cjvWHQhVqVU72dvpsxX?cluster=devnet>
       6. <https://solscan.io/tx/362hNaQLjzq3QdZpwyhKqx9M3fopeUPLZGD3D2zZw7joE37Qfi3DS5FejavkgwPpwyWhvduVbSRwbzVVU6eZBKPM?cluster=devnet>
-      7. терминал в корне репозитория, шрифт 16–18 pt.
+      7. <https://solscan.io/tx/44C2d2cR3V4b6Eq7vAxmYwaVv1ZoaXzrWiG1t4MWf8ti7vtBguZKH5mrTWDuWW2TnGEucoEiofbizs9EpDCZCB7s?cluster=devnet>
+      8. терминал в корне репозитория, шрифт 16–18 pt.
 - [ ] Команда проверки уже набрана в терминале и один раз прогнана, затем экран
       очищен:
       ```bash
@@ -45,58 +49,60 @@ The video must prove five things:
       ```
 - [ ] Браузер: 100 % zoom, окно 1440×900 или 1920×1080, закладки скрыты,
       тёмная тема сайта, никаких расширений. Для чистого burner'а — новое
-      incognito-окно (спонсор выдаст 0.15 SOL; **Fund** в шапке — 1000 mUSDC,
-      либо 100 mUSDC из `/api/faucet`, если внешний фаусет упёрся в дневной лимит).
+      incognito-окно. Спонсор выдаёт 0.15 SOL; кнопка **Fund** в шапке —
+      1000 mUSDC (внешний фаусет) либо 100 mUSDC из `/api/faucet`, если
+      внешний фаусет упёрся в дневной лимит.
 - [ ] Запись: 1080p, 30 fps, микрофон проверен, уведомления выключены
       (Focus / Do Not Disturb), курсор крупный.
-- [ ] Прогнать создание рынка **до записи** (dry run), чтобы знать тайминги;
-      кнопка «Create market» и депозит ликвидности занимают ~10–20 с.
+- [ ] Прогнать создание рынка **до записи** (dry run), чтобы знать тайминги:
+      кнопка **Create market** и депозит ликвидности занимают ~10–20 с.
+- [ ] До дедлайна сабмита ~24 часа (8 декабря, 22:00 CET / 21:00 UTC) —
+      записывайте сегодня.
 
 > Не показывать в кадре: `.env.local`, Vercel dashboard, ключи OrbitFlare/Pyth,
 > `id.json`, чужие вкладки. В кадре только devnet-адреса и публичные ссылки.
 
 ---
 
-## Timeline
+## Тайминг
 
-### 0:00–0:12 — Hook
+### 0:00–0:12 — Вступление
 
-**Screen:** home page, no scrolling, cursor still.
-**Click:** none.
-**Say:**
+**Экран:** главная страница, без прокрутки, курсор неподвижен.
+**Действия:** нет.
+**Текст за кадром (EN):**
 > Prediction markets are only as good as their resolution. On pm-AMM, one key
 > decides who gets paid. Verdict replaces that key with a program.
 
-### 0:12–0:32 — The live markets
+### 0:12–0:32 — Живые рынки
 
-**Screen:** slowly scroll the market list; hover the cards.
-**Click:** none.
-**Say:**
+**Экран:** медленно прокрутите список рынков, наведите курсор на карточки.
+**Действия:** нет.
+**Текст за кадром (EN):**
 > These are live pm-AMM markets on Solana devnet. Every resolution is a signed
-> attestation over a public spec and the raw upstream evidence. One market is
+> attestation over a public spec and the raw upstream evidence. Three are
 > finalized, one is disputed — and all of them can be recomputed.
 
-### 0:32–1:02 — A resolved market
+### 0:32–1:02 — Разрешённый рынок
 
-**Screen:** open the `HqSd4G…` tab (or click its card). Point at the Resolution
-card and the Spec card.
-**Click:**
-- `Resolution` — outcome **NO**, reading **0.004397**, evidence hash, dispute
-  window.
-- `Spec` — source `funding · fapi.binance.com`, rule `gte 0.01`, spec hash
+**Экран:** откройте вкладку `HqSd4G…` (или кликните его карточку). Покажите
+карточки `Resolution` и `Spec`.
+**Действия:**
+- `Resolution` — исход **NO**, reading **0.004397**, хэш evidence, окно спора.
+- `Spec` — источник `funding · fapi.binance.com`, правило `gte 0.01`, spec hash
   `98e8af…`.
-- Optionally click the evidence hash to show the raw JSON for two seconds.
-**Say:**
+- По желанию кликните по хэшу evidence, чтобы на две секунды показать сырой JSON.
+**Текст за кадром (EN):**
 > This market asked whether SOL-PERP funding was at least zero point zero one
 > percent. The keeper read Binance, signed the reading, and posted the hash of
 > the raw response on-chain. The challenge window closed with no dispute, and
 > finalize resolved the market through pm-AMM. The result was NO.
 
-### 1:02–1:32 — Verify it yourself
+### 1:02–1:32 — Проверка
 
-**Screen:** switch to the terminal. Run the command. Hold on the output.
-**Click:** Enter.
-**Expected output:**
+**Экран:** переключитесь в терминал. Выполните команду. Задержитесь на выводе.
+**Действия:** нажмите Enter.
+**Ожидаемый вывод:**
 ```
 PASS  specHash
 PASS  evidenceHash
@@ -105,49 +111,50 @@ PASS  outcome
 PASS  signature
 OK
 ```
-**Say:**
+**Текст за кадром (EN):**
 > Anyone can verify it with one command. It re-derives the spec hash, the
 > evidence hash, the reading, the outcome, and the resolver's signature. Five
 > independent checks — all pass. If any one of them failed, the resolution would
 > be invalid.
 
-### 1:32–1:55 — The dispute
+### 1:32–1:55 — Спор
 
-**Screen:** switch to the `C35S…` tab. Show `Disputed — arbitration pending`;
-optionally show the dispute tx in the pre-opened Solscan tab.
-**Click:** scroll to the Resolution card; hover the dispute tx link.
-**Say:**
+**Экран:** переключитесь на вкладку `C35S…`. Покажите `Disputed — arbitration
+pending`; при желании — dispute-транзакцию в заранее открытой вкладке Solscan.
+**Действия:** прокрутите к карточке `Resolution`; наведите курсор на ссылку
+dispute-транзакции.
+**Текст за кадром (EN):**
 > If the resolver is wrong, anyone can dispute inside the window by posting a
 > bond. The program freezes the market: finalize is rejected, and the dispute
 > goes to arbitration. This market is disputed right now.
 
-### 1:55–2:28 — Create and trade
+### 1:55–2:28 — Создание и сделка
 
-**Screen:** open <https://solana-verdict.vercel.app/create>.
-**Click:**
-1. Choose the **Funding rate** template.
-2. Leave the prefilled question (or change the threshold/date to a near one).
-3. Keep the dispute window short (60–600 s) for the demo.
-4. Click **Create market**; wait for the transaction and the new market page.
-5. In the Trade panel, buy a small **YES** position (e.g. 5 mUSDC).
-6. Show the position/pools and the confirmed transaction.
+**Экран:** откройте <https://solana-verdict.vercel.app/create>.
+**Действия:**
+1. Выберите шаблон **Funding rate**.
+2. Оставьте предзаполненный вопрос (или поменяйте порог/дату на ближайшую).
+3. Оставьте короткое окно спора (60–600 с) для демо.
+4. Нажмите **Create market**; дождитесь транзакции и страницы нового рынка.
+5. В панели **Trade** купите небольшую позицию **YES** (например, 5 mUSDC).
+6. Покажите позицию/пулы и подтверждённую транзакцию.
 
-**Say:**
+**Текст за кадром (EN):**
 > Creating a market is one flow: pick a template, set the rule, deposit
 > liquidity. The market's authority is a PDA, so only the program can resolve
 > it. A new user gets a burner wallet and can trade immediately.
 
-### 2:28–2:45 — Close
+### 2:28–2:45 — Финал
 
-**Screen:** back to the home page (or the resolved market). Post-production end
-card with the two URLs.
-**Click:** none.
-**Say:**
+**Экран:** вернитесь на главную (или на разрешённый рынок). В пост-продакшене
+добавьте конечную заставку с двумя URL.
+**Действия:** нет.
+**Текст за кадром (EN):**
 > Verdict is live on devnet: the program, the keeper, the UI, and a public
 > verification guide. The repo is open. This is the resolution layer pm-AMM
 > needs.
 
-**End card:**
+**Конечная заставка:**
 ```
 solana-verdict.vercel.app
 github.com/pixellionweb/solana-verdict
@@ -155,25 +162,24 @@ github.com/pixellionweb/solana-verdict
 
 ---
 
-## If something breaks
+## Если что-то сломалось
 
-| Problem | What to do |
+| Проблема | Что делать |
 |---|---|
-| Home page slow / market card missing | Use the direct market URLs in the tabs; they bypass the list. |
-| Burner has no SOL | Reload; the sponsor drip is 0.15 SOL. Check `/api/health`; if `sponsorSecret:false`, the Vercel env is broken — do not record. |
-| Burner has SOL but no mUSDC | Click **Fund** in the header. The external pm-AMM faucet may be at its daily cap; the app then falls back to `/api/faucet`, which sends 100 mUSDC from the sponsor. |
-| Create flow fails | Skip the create segment; use the attested `E79Fky…` market for the "live state" and finish at 2:10. The core proof is the resolved market + verify. |
-| Verify command fails | Stop. Do not fake it; fix the spec/evidence paths first (run it once before recording). |
-| `Disputed` page shows no dispute tx link | Use the pre-opened Solscan tab with the dispute tx. |
+| Главная медленная / карточка рынка не видна | Откройте прямые URL рынков из вкладок — они не зависят от списка. |
+| У burner'а нет SOL | Перезагрузите страницу: спонсор выдаёт 0.15 SOL. Проверьте `/api/health`; если `sponsorSecret:false` — env на Vercel сломан, не записывайте. |
+| У burner'а есть SOL, но нет mUSDC | Нажмите **Fund** в шапке. Внешний pm-AMM-фаусет может быть на дневном лимите; приложение уйдёт на `/api/faucet` и пришлёт 100 mUSDC со спонсора. |
+| Создание рынка не проходит | Пропустите сегмент создания; используйте финализированный `HqSd4G…` (или `E79Fky…`) как «живое состояние» и закончите на 2:10. Главное доказательство — разрешённый рынок + проверка. |
+| Команда проверки падает | Остановитесь. Не подделывайте результат; проверьте пути к спеке/evidence (прогоните команду до записи). |
+| На странице `Disputed` нет ссылки на транзакцию | Покажите заранее открытую вкладку Solscan с dispute-транзакцией. |
 
-**Hard rule:** if the video would exceed 3:00, cut the create segment, not the
-verification segment.
+**Жёсткое правило:** если видео выходит за 3:00 — режьте сегмент создания, а не
+сегмент проверки.
 
-## Post-production
+## После записи
 
-1. Trim dead air; keep the verify output readable for at least 4 seconds.
-2. Optional captions (YouTube auto-captions are enough).
-3. Upload **unlisted** to YouTube (or Loom); title:
-   `Verdict — verifiable resolution for pm-AMM prediction markets`.
-4. Add the URL to `README.md` and `docs/submission.md`.
-5. Keep the raw recording; judges may ask for it.
+1. Обрежьте паузы; вывод проверки должен оставаться читаемым не меньше 4 секунд.
+2. Субтитры — по желанию (авто-субтитры YouTube достаточно).
+3. Загрузите **unlisted** на YouTube (или Loom); название — на ваш выбор.
+4. Вставьте URL в `README.md` и `docs/submission.md`.
+5. Сохраните исходную запись: судьи могут попросить её.
