@@ -1,0 +1,27 @@
+name: Verdict Cloud Watchdog
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+jobs:
+  watchdog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check production health and trigger cloud watchdog
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -euo pipefail
+          curl -fsS "https://solana-verdict.vercel.app/api/health" | grep -q '"ok":true'
+          if [ -n "${CRON_SECRET:-}" ]; then
+            BODY=$(curl -sS -w "\n%{http_code}" -H "Authorization: Bearer ${CRON_SECRET}" "https://solana-verdict.vercel.app/api/watchdog")
+          else
+            BODY=$(curl -sS -w "\n%{http_code}" "https://solana-verdict.vercel.app/api/watchdog")
+          fi
+          CODE=$(echo "$BODY" | tail -n1)
+          JSON=$(echo "$BODY" | sed '$d')
+          echo "$JSON"
+          test "$CODE" = "200"

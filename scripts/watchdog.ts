@@ -4,12 +4,12 @@
  * Checks production Vercel routes/health, devnet RPC & program, sponsor SOL/mUSDC
  * balances, live Open markets, keeper liveness, and upstream oracle endpoints.
  * Attempts safe self-healing (devnet SOL airdrop, pm-AMM mUSDC faucet top-up,
- * restarting local keeper) and sends an email via Resend if an issue cannot be
+ * restarting local keeper) and sends an email via Mailjet if an issue cannot be
  * resolved automatically.
  *
  * Usage:
  *   pnpm watchdog                 # run one full check + self-heal cycle
- *   pnpm watchdog -- --test-email # send a test email via Resend
+ *   pnpm watchdog -- --test-email # send a test email via Mailjet
  */
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from "node:fs";
@@ -118,31 +118,45 @@ function startKeeperDetached(): boolean {
   }
 }
 
-async function sendResendEmail(subject: string, html: string, text: string): Promise<boolean> {
-  const apiKey = process.env.RESEND_API_KEY;
+async function sendMailjetEmail(subject: string, html: string, text: string): Promise<boolean> {
+  const apiKey = process.env.MAILJET_API_KEY;
+  const secretKey = process.env.MAILJET_SECRET_KEY;
   const to = process.env.ALERT_EMAIL_TO;
-  const from = process.env.ALERT_EMAIL_FROM ?? "Verdict Watchdog <onboarding@resend.dev>";
+  const fromEmail = process.env.ALERT_EMAIL_FROM ?? to;
 
-  if (!apiKey || !to) {
-    console.warn("[watchdog] RESEND_API_KEY or ALERT_EMAIL_TO not set — skipping email send.");
+  if (!apiKey || !secretKey || !to || !fromEmail) {
+    console.warn(
+      "[watchdog] MAILJET_API_KEY, MAILJET_SECRET_KEY, or ALERT_EMAIL_TO not set — skipping email send."
+    );
     return false;
   }
 
-  const res = await fetch("https://api.resend.com/emails", {
+  const auth = Buffer.from(`${apiKey}:${secretKey}`).toString("base64");
+  const res = await fetch("https://api.mailjet.com/v3.1/send", {
     method: "POST",
     headers: {
-      Authorization: `Bearer ${apiKey}`,
+      Authorization: `Basic ${auth}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ from, to: [to], subject, html, text }),
+    body: JSON.stringify({
+      Messages: [
+        {
+          From: { Email: fromEmail, Name: "Verdict Watchdog" },
+          To: [{ Email: to }],
+          Subject: subject,
+          TextPart: text,
+          HTMLPart: html,
+        },
+      ],
+    }),
   });
 
   if (!res.ok) {
     const body = await res.text().catch(() => "");
-    console.error(`[watchdog] Resend API error (${res.status}): ${body}`);
+    console.error(`[watchdog] Mailjet API error (${res.status}): ${body}`);
     return false;
   }
-  console.log(`[watchdog] Email sent via Resend to ${to}: ${subject}`);
+  console.log(`[watchdog] Email sent via Mailjet to ${to}: ${subject}`);
   return true;
 }
 
@@ -381,10 +395,10 @@ async function runChecks(): Promise<CheckResult[]> {
 
 async function main() {
   if (process.argv.includes("--test-email")) {
-    const sent = await sendResendEmail(
+    const sent = await sendMailjetEmail(
       "[Verdict Watchdog] Test Alert — Monitoring Active",
-      `<h2>Verdict Watchdog Test</h2><p>Resend alerting is configured and working for <strong>${WEB_URL}</strong>.</p>`,
-      `Verdict Watchdog Test: Resend alerting is configured and working for ${WEB_URL}.`
+      `<h2>Verdict Watchdog Test</h2><p>Mailjet alerting is configured and working for <strong>${WEB_URL}</strong>.</p>`,
+      `Verdict Watchdog Test: Mailjet alerting is configured and working for ${WEB_URL}.`
     );
     process.exit(sent ? 0 : 1);
   }
@@ -415,7 +429,7 @@ async function main() {
       const textBody = failures
         .map((f) => `- [${f.severity.toUpperCase()}] ${f.key}: ${f.message}`)
         .join("\n");
-      await sendResendEmail(
+      await sendMailjetEmail(
         `[Verdict ALERT] ${failures.length} issue(s) detected on ${WEB_URL}`,
         `<h2>Verdict Watchdog Incident Report</h2><p>Timestamp: ${ts}</p><ul>${rowsHtml}</ul><p>All passing checks: ${results.length - failures.length}/${results.length}.</p>`,
         `Verdict Watchdog Incident (${ts}):\n${textBody}`
@@ -429,7 +443,7 @@ async function main() {
   }
 
   if (state.activeFailures.length > 0) {
-    await sendResendEmail(
+    await sendMailjetEmail(
       `[Verdict RESOLVED] All ${results.length} checks healthy`,
       `<h2>Verdict Watchdog Recovered</h2><p>All ${results.length} checks passed at ${ts} for <a href="${WEB_URL}">${WEB_URL}</a>.</p>`,
       `Verdict Watchdog Recovered: All ${results.length} checks passed at ${ts}.`
