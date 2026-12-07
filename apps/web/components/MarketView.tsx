@@ -151,6 +151,7 @@ export function MarketView({ address }: { address: string }) {
   );
   const canFinalize = Boolean(spec && spec.state === 1 && windowClosed);
   const canDispute = Boolean(spec && spec.state === 1 && windowOpen && publicKey);
+  const winningBal = market ? (market.winningSide === 1 ? yesBal : noBal) : 0;
 
   const metrics = useMemo(() => computeMarketMetrics(market, now), [market, now]);
   const parsedAmount = Number(amount);
@@ -171,7 +172,14 @@ export function MarketView({ address }: { address: string }) {
       if (typeof sig === "string") setTxSig(sig);
       await load();
     } catch (e) {
-      setError(`${label}: ${errMsg(e)}`);
+      const msg = errMsg(e);
+      setError(
+        `${label}: ${
+          /Insufficient user token balance|InsufficientBalance|0x1776/i.test(msg)
+            ? "this wallet has no winning tokens in this market"
+            : msg
+        }`
+      );
     } finally {
       setActionBusy(false);
     }
@@ -191,11 +199,18 @@ export function MarketView({ address }: { address: string }) {
       );
     }, "swap");
 
-  const claim = () =>
-    run(async () => {
+  const claim = () => {
+    if (!market) return;
+    const bal = market.winningSide === 1 ? yesBal : noBal;
+    if (bal <= 0) {
+      setError("This wallet has no winning tokens in this market — nothing to claim.");
+      return;
+    }
+    void run(async () => {
       if (!client) throw new Error("burner is not ready");
       return client.send.claimWinnings(marketKey);
     }, "claim");
+  };
 
   const attestNow = () =>
     run(async () => {
@@ -610,14 +625,20 @@ export function MarketView({ address }: { address: string }) {
                   The market is resolved. Winning tokens redeem for 1 mUSDC each directly from the
                   market vault.
                 </p>
-                <button
-                  type="button"
-                  className="btn btn-luminous"
-                  disabled={actionBusy || busy || !client}
-                  onClick={() => void claim()}
-                >
-                  Claim winnings
-                </button>
+                {winningBal > 0 ? (
+                  <button
+                    type="button"
+                    className="btn btn-luminous"
+                    disabled={actionBusy || busy || !client}
+                    onClick={() => void claim()}
+                  >
+                    Claim {winningBal.toFixed(2)} mUSDC
+                  </button>
+                ) : (
+                  <p className="muted small" style={{ margin: 0 }}>
+                    No winning position in this market — nothing to claim.
+                  </p>
+                )}
               </div>
             ) : (
               <div className="notice info">
