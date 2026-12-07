@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { PublicKey } from "@solana/web3.js";
+import { getAssociatedTokenAddressSync } from "@solana/spl-token";
 import {
   applyRule,
   hashEvidence,
@@ -62,6 +63,8 @@ export function MarketView({ address }: { address: string }) {
   const [evidenceOpen, setEvidenceOpen] = useState(false);
   const [evidenceText, setEvidenceText] = useState<string | null>(null);
   const [evidenceLoading, setEvidenceLoading] = useState(false);
+  const [yesBal, setYesBal] = useState(0);
+  const [noBal, setNoBal] = useState(0);
 
   const load = useCallback(async () => {
     let info;
@@ -104,9 +107,23 @@ export function MarketView({ address }: { address: string }) {
     setMarket(m);
     setAttestation(att);
     setSpecJson(json);
+    if (m && publicKey) {
+      const readAta = async (mint: PublicKey) => {
+        try {
+          const ata = getAssociatedTokenAddressSync(mint, publicKey);
+          const b = await connection.getTokenAccountBalance(ata);
+          return b.value.uiAmount ?? 0;
+        } catch {
+          return 0;
+        }
+      };
+      const [yb, nb] = await Promise.all([readAta(m.yesMint), readAta(m.noMint)]);
+      setYesBal(yb);
+      setNoBal(nb);
+    }
     setError(null);
     setLoading(false);
-  }, [connection, marketKey, read]);
+  }, [connection, marketKey, publicKey, read]);
 
   useEffect(() => {
     void load();
@@ -546,6 +563,25 @@ export function MarketView({ address }: { address: string }) {
                   2% fee on the USDC leg, split equally between the pm-AMM DAO and the market
                   creator. Winning shares redeem 1:1 for mUSDC after finality.
                 </p>
+                {(yesBal > 0 || noBal > 0) && (
+                  <div
+                    className="between wrap xs"
+                    style={{
+                      marginTop: 12,
+                      padding: "9px 12px",
+                      borderRadius: 10,
+                      background: "rgba(255, 255, 255, 0.03)",
+                      border: "1px solid var(--border)",
+                    }}
+                  >
+                    <span className="muted">Your position in this market:</span>
+                    <span className="mono" style={{ fontWeight: 700 }}>
+                      <span style={{ color: "var(--mint)" }}>{yesBal.toFixed(2)} YES</span>
+                      {" · "}
+                      <span style={{ color: "#fda4af" }}>{noBal.toFixed(2)} NO</span>
+                    </span>
+                  </div>
+                )}
                 {usdc < 10 && (
                   <button
                     type="button"

@@ -81,8 +81,7 @@ export default function Page() {
         const visible = rows.filter((row) => Boolean(row.specJson));
         visible.sort(
           (a, b) =>
-            (a.spec.state === 3 ? 1 : 0) - (b.spec.state === 3 ? 1 : 0) ||
-            a.spec.resolveAt - b.spec.resolveAt
+            a.spec.state - b.spec.state || a.spec.resolveAt - b.spec.resolveAt
         );
         if (!cancelled) setItems(visible);
       } catch (err) {

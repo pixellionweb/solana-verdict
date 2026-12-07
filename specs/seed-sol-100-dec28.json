@@ -1,0 +1,17 @@
+{
+  "v": 1,
+  "market": "BocdqBiMZk1uSekPpV4URsfiFteDThsBQLUA6DUTvBpV",
+  "question": "Will SOL be at least $100 on 28 Dec 2026?",
+  "source": {
+    "kind": "http-json",
+    "url": "https://api.coingecko.com/api/v3/simple/price?ids=solana&vs_currencies=usd",
+    "pick": "solana.usd",
+    "scale": 1,
+    "at": "2026-12-28T12:00:00.000Z"
+  },
+  "rule": {
+    "op": "gte",
+    "threshold": 100
+  },
+  "disputeSecs": 3600
+}

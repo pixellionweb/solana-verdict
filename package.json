@@ -14,7 +14,8 @@
     "keeper": "pnpm --filter @verdict/keeper start",
     "web": "pnpm --filter @verdict/web dev",
     "e2e": "tsx scripts/e2e.ts",
-    "verify": "tsx packages/core/src/cli.ts verify"
+    "verify": "tsx packages/core/src/cli.ts verify",
+    "watchdog": "tsx scripts/watchdog.ts"
   },
   "devDependencies": {
     "@anchor-lang/core": "^1.0.1",
