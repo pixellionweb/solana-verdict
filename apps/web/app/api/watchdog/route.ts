@@ -331,11 +331,16 @@ export async function GET(req: Request) {
   ] as const) {
     try {
       const r = await fetch(feedUrl, { signal: AbortSignal.timeout(10_000) });
+      const geoBlockedUs = key === "binance_api" && r.status === 451;
       checks.push({
         key,
-        ok: r.ok,
-        severity: "warn",
-        message: r.ok ? `${key} -> ${r.status}` : `${key} returned ${r.status}`,
+        ok: r.ok || geoBlockedUs,
+        severity: geoBlockedUs ? "info" : "warn",
+        message: geoBlockedUs
+          ? `${key} -> 451 (expected US region geo-block on Vercel iad1)`
+          : r.ok
+            ? `${key} -> ${r.status}`
+            : `${key} returned ${r.status}`,
       });
     } catch (err) {
       checks.push({
