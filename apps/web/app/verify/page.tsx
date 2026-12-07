@@ -438,7 +438,10 @@ function VerifyContent() {
                   </div>
                 </div>
 
-                <pre className="code-box mono" style={{ maxHeight: 330, margin: 0 }}>
+                <pre
+                  className="code-box mono proof-payload"
+                  style={{ maxHeight: 330, margin: 0 }}
+                >
                   {activeTab === "spec"
                     ? JSON.stringify(current.specJson, null, 2)
                     : activeTab === "evidence"

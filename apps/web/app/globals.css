@@ -1056,6 +1056,16 @@ code,
   color: #cbd5e1;
 }
 
+/* Long hashes/signatures in the proof inspector must wrap inside the card
+   instead of stretching the grid column past the viewport. */
+.proof-payload {
+  min-width: 0;
+  max-width: 100%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
 /* Footer */
 .footer {
   border-top: 1px solid var(--border);
