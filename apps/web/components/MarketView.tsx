@@ -28,6 +28,7 @@ import {
 import {
   decodeSpec,
   disputeIx,
+  disputePda,
   fetchAttestation,
   finalizeIx,
   postAttestationIx,
@@ -65,6 +66,7 @@ export function MarketView({ address }: { address: string }) {
   const [evidenceLoading, setEvidenceLoading] = useState(false);
   const [yesBal, setYesBal] = useState(0);
   const [noBal, setNoBal] = useState(0);
+  const [disputeTx, setDisputeTx] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     let info;
@@ -107,6 +109,14 @@ export function MarketView({ address }: { address: string }) {
     setMarket(m);
     setAttestation(att);
     setSpecJson(json);
+    if (s.state === 2) {
+      const sigs = await connection
+        .getSignaturesForAddress(disputePda(marketKey), { limit: 1 })
+        .catch(() => []);
+      setDisputeTx(sigs[0]?.signature ?? null);
+    } else {
+      setDisputeTx(null);
+    }
     if (m && publicKey) {
       const readAta = async (mint: PublicKey) => {
         try {
@@ -778,7 +788,19 @@ export function MarketView({ address }: { address: string }) {
                 </button>
               )}
               {spec.state === 2 && (
-                <span className="badge badge-disputed">Disputed — arbitration pending</span>
+                <>
+                  <span className="badge badge-disputed">Disputed — arbitration pending</span>
+                  {disputeTx && (
+                    <a
+                      className="btn btn-outline-gradient btn-sm"
+                      href={explorerTx(disputeTx)}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Dispute tx on Solscan ↗
+                    </a>
+                  )}
+                </>
               )}
             </div>
           </div>
