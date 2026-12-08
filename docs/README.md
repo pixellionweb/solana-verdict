@@ -24,7 +24,7 @@
 > `docs/08-decisions.md`, `VERIFY.md`, `docs/demo-script.md`, `docs/submission.md`.
 > Проект на стадии сабмита: программа на devnet, UI на Vercel, демо-сценарий и текст формы готовы.
 > **Не начинай E0.1, не включай план B и не передеплой программу без необходимости.**
-> Следующие шаги: записать видео ≤3 мин, вставить URL, отправить форму до 8 декабря 2026, 21:00 UTC.
+> Следующие шаги: видео записано (<https://youtu.be/EM676RLJEhY>); вставить ссылку в форму и отправить до 8 декабря 2026, 21:00 UTC.
 > Секреты только в `.env.local` / `apps/web/.env.local` / `.toolchain`, не в git.
 
 ---
@@ -38,7 +38,7 @@
 | UI | live: <https://solana-verdict.vercel.app>; burner + sponsor + mUSDC-fallback; create/trade/resolve/dispute |
 | Рынки | `HqSd4G…` finalized (NO), `C35S…` disputed, `D7RxaG…`/`E79Fky…` attested (keeper финализирует после окна) |
 | Документы | README, VERIFY, demo-script, submission готовы; репозиторий public |
-| Осталось | видео ≤3:00, traction-посты, форма сабмита — **до 8 декабря 2026, 21:00 UTC (22:00 CET)** |
+| Осталось | traction-посты и форма сабмита (видео готово) — **до 8 декабря 2026, 21:00 UTC (22:00 CET)** |
 
 ---
 
@@ -65,7 +65,7 @@
 
 ## Что делать сейчас
 
-1. Записать демо ≤3:00 по [`demo-script.md`](demo-script.md), загрузить unlisted, вставить URL в [`submission.md`](submission.md) и README.
+1. Видео записано: <https://youtu.be/EM676RLJEhY> (unlisted); вставить эту ссылку в форму при отправке.
 2. Traction: X-тред, Solana Discord, Telegram PREDICT — живые рынки и `VERIFY.md`.
 3. Отправить форму на hackathons.solana.com (трек Prediction Markets + bounty PREDICT pm-AMM) до дедлайна.
 4. После сабмита — сохранить подтверждение и проверить live URL/видео в incognito.

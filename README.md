@@ -2,7 +2,7 @@
 
 **Verifiable resolution for prediction markets on Solana.**
 
-**Live demo:** <https://solana-verdict.vercel.app> · **Verify a resolution:** [`VERIFY.md`](VERIFY.md)
+**Live demo:** <https://solana-verdict.vercel.app> · **Verify a resolution:** [`VERIFY.md`](VERIFY.md) · **Demo video:** <https://youtu.be/EM676RLJEhY>
 
 **New here?** Read [`docs/README.md`](docs/README.md) for the current status, the handoff prompt and the next steps.
 
@@ -95,7 +95,7 @@ hackathon split.
 | Program (5 instructions) | create/attest/dispute/finalize + bonds + **liquidity deposit**, deployed on devnet |
 | Keeper + adapters | **done** (JCS, specs, adapters, signed attestations, verify CLI); pyth uses `PYTH_API_KEY` |
 | Web UI | **done**: burner wallet, market list, trade, create wizard, resolution panel |
-| Demo + submission | **live on Vercel**; demo script + submission copy ready; video + form pending (deadline 8 Dec 2026, 21:00 UTC) |
+| Demo + submission | **live on Vercel**; demo video published (unlisted); submission form pending (deadline 8 Dec 2026, 21:00 UTC) |
 
 The product program is deployed on devnet:
 [`9c8wiNWDMW6QQeq5W2JBroWwy2TtpnVdCo8iJ8ZQzszJ`](https://solscan.io/account/9c8wiNWDMW6QQeq5W2JBroWwy2TtpnVdCo8iJ8ZQzszJ?cluster=devnet)

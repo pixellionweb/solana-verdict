@@ -9,8 +9,8 @@
 | **Project** | Verdict |
 | **Tagline** | Verifiable resolution for pm-AMM prediction markets on Solana |
 | **Live demo** | <https://solana-verdict.vercel.app> |
-| **Repository** | <https://github.com/pixellionweb/solana-verdict> (make public before submitting) |
-| **Video** | `[YOUTUBE_URL]` — replace after recording |
+| **Repository** | <https://github.com/pixellionweb/solana-verdict> |
+| **Video** | <https://youtu.be/EM676RLJEhY> |
 | **Team** | pixellionweb |
 | **Network** | Solana devnet |
 
@@ -151,6 +151,7 @@ Rust · Anchor 1.2.2 · Solana/Agave · TypeScript · Next.js 15 · React 19 ·
 ## Links
 
 - Live demo: <https://solana-verdict.vercel.app>
+- Demo video: <https://youtu.be/EM676RLJEhY>
 - Verification guide: <https://github.com/pixellionweb/solana-verdict/blob/main/VERIFY.md>
 - Resolved market attestation: <https://solscan.io/tx/2r3pKAv3FwyvwTRvHWTixAcbDqcV6apY6oeQUQq6M5jXyT7CQevvcLBMfpdzdTePFmx6cjvWHQhVqVU72dvpsxX?cluster=devnet>
 - Finalize: <https://solscan.io/tx/362hNaQLjzq3QdZpwyhKqx9M3fopeUPLZGD3D2zZw7joE37Qfi3DS5FejavkgwPpwyWhvduVbSRwbzVVU6eZBKPM?cluster=devnet>
@@ -167,16 +168,16 @@ Rust · Anchor 1.2.2 · Solana/Agave · TypeScript · Next.js 15 · React 19 ·
 | Full description | the ≈450-word block above |
 | GitHub | `https://github.com/pixellionweb/solana-verdict` |
 | Live demo | `https://solana-verdict.vercel.app` |
-| Video | the YouTube/Loom URL |
+| Video | https://youtu.be/EM676RLJEhY |
 | Team | `pixellionweb` |
 | X / social | `[X_POST_URL]` |
 | How did you use pm-AMM? | the “How Verdict uses pm-AMM” block |
 
 ## Checklist before submitting (RU)
 
-- [ ] **Репозиторий public**: GitHub → Settings → General → Change visibility.
-- [ ] В README добавлены live URL и ссылка на видео.
-- [ ] Видео ≤3:00 загружено (unlisted), ссылка вставлена в форму и README.
+- [x] **Репозиторий public**: GitHub → Settings → General → Change visibility.
+- [x] В README добавлены live URL и ссылка на видео.
+- [x] Видео ≤3:00 загружено (unlisted): <https://youtu.be/EM676RLJEhY> — ссылка в README; при отправке вставить в поле Video.
 - [ ] `curl https://solana-verdict.vercel.app/api/health` — `ok`, `devnet`,
       `sponsorSecret:true`.
 - [ ] На сайте работает burner (0.15 SOL + 1000 mUSDC), сделка и создание рынка.
