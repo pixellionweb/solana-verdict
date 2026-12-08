@@ -26,3 +26,6 @@ out/
 # local toolchain (sandbox-friendly, never committed)
 .toolchain/
 test-ledger/
+
+# Local brand / video assets (workstation only, never pushed)
+docs/brand/
