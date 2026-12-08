@@ -140,9 +140,14 @@ dispute-транзакции.
 6. Покажите позицию/пулы и подтверждённую транзакцию.
 
 **Текст за кадром (EN):**
-> Creating a market is one flow: pick a template, set the rule, deposit
-> liquidity. The market's authority is a PDA, so only the program can resolve
-> it. A new user gets a burner wallet and can trade immediately.
+> Creating a market starts with a template. Funding rate already encodes the
+> spec: the source, the JSON path, the threshold and the resolve time. We keep
+> the prefilled question — you could change the threshold or the deadline — and
+> a short dispute window for the demo. Create market initializes the pm-AMM
+> market with Verdict's PDA as authority and deposits the first liquidity, so
+> trading starts immediately. The funded burner — no extension — buys five
+> mUSDC of YES; the transaction confirms, the new market page opens, and the
+> pools update.
 
 ### 2:28–2:45 — Финал
 
